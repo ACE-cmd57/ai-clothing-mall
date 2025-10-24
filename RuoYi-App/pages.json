@@ -1,8 +1,14 @@
-{
+ {
   "pages": [{
     "path": "pages/login",
     "style": {
       "navigationBarTitleText": "登录"
+    }
+  },{
+    "path": "pages/index",
+    "style": {
+      "navigationBarTitleText": "若依移动端框架",
+      "navigationStyle": "custom"
     }
   }, {
     "path": "pages/register",
@@ -10,15 +16,9 @@
       "navigationBarTitleText": "注册"
     }
   }, {
-    "path": "pages/index",
+    "path": "pages/cart/cart",
     "style": {
-      "navigationBarTitleText": "若依移动端框架",
-      "navigationStyle": "custom"
-    }
-  }, {
-    "path": "pages/work/index",
-    "style": {
-      "navigationBarTitleText": "工作台"
+      "navigationBarTitleText": "购物车"
     }
   }, {
     "path": "pages/mine/index",
@@ -70,22 +70,29 @@
     "style": {
       "navigationBarTitleText": "浏览文本"
     }
+  },
+  {
+  	"path" : "pages/cart/cart",
+  	"style" : 
+  	{
+  		"navigationBarTitleText" : ""
+  	}
   }],
   "tabBar": {
     "color": "#000000",
     "selectedColor": "#000000",
     "borderStyle": "white",
-    "backgroundColor": "#ffffff",
+    "backgroundColor": "rgba(255,255,255,0.9)",
     "list": [{
         "pagePath": "pages/index",
         "iconPath": "static/images/tabbar/home.png",
         "selectedIconPath": "static/images/tabbar/home_.png",
         "text": "首页"
       }, {
-        "pagePath": "pages/work/index",
-        "iconPath": "static/images/tabbar/work.png",
-        "selectedIconPath": "static/images/tabbar/work_.png",
-        "text": "工作台"
+        "pagePath": "pages/cart/cart",
+        "iconPath": "static/images/tabbar/gwc.png",
+        "selectedIconPath": "static/images/tabbar/gwc1.png",
+        "text": "购物车"
       }, {
         "pagePath": "pages/mine/index",
         "iconPath": "static/images/tabbar/mine.png",
@@ -95,6 +102,7 @@
     ]
   },
   "globalStyle": {
+	"navigationStyle": "custom",
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "RuoYi",
     "navigationBarBackgroundColor": "#FFFFFF"

@@ -1,0 +1,7 @@
+<svg width="140" height="140" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="140" height="140" rx="8" fill="#f0f0f0"/>
+  <path d="M40 40L40 120L50 120L50 60C50 50 55 45 70 45C85 45 90 50 90 60L90 120L100 120L100 40L70 30L40 40Z" fill="#1E3A8A"/>
+  <path d="M50 60L90 60" stroke="#3B82F6" stroke-width="2"/>
+  <path d="M50 70L90 70" stroke="#3B82F6" stroke-width="1"/>
+  <text x="70" y="130" font-family="Arial" font-size="14" text-anchor="middle" fill="#666">牛仔裤</text>
+</svg>

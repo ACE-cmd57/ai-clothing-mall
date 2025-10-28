@@ -173,6 +173,8 @@
 </template>
 
 <script>
+import { setAllowLoginAccess } from '@/permission'
+
 export default {
   data() {
     return {
@@ -187,7 +189,39 @@ export default {
       return uni.getSystemInfoSync().windowHeight - 50
     }
   },
+  onLoad() {
+    // 页面加载时初始化用户信息
+    this.initUserInfo()
+  },
+  onShow() {
+    // 页面显示时更新用户信息状态
+    this.updateUserInfo()
+  },
   methods: {
+    // 更新用户信息状态
+    updateUserInfo() {
+      // 直接从 store 获取最新的用户信息
+      this.name = this.$store.state.user.name
+    },
+    
+    // 初始化用户信息
+    async initUserInfo() {
+      try {
+        // 检查是否有token
+        const token = this.$store.getters.token || uni.getStorageSync('App-Token')
+        if (token) {
+          // 如果有token但用户信息为空，则获取用户信息
+          if (!this.$store.state.user.name) {
+            await this.$store.dispatch('GetInfo')
+            // 更新本地data中的name
+            this.name = this.$store.state.user.name
+          }
+        }
+      } catch (error) {
+        console.error('初始化用户信息失败:', error)
+      }
+    },
+    
     handleToInfo() {
       this.$tab.navigateTo('/pages/mine/info/index')
     },
@@ -198,6 +232,8 @@ export default {
       this.$tab.navigateTo('/pages/mine/setting/index')
     },
     handleToLogin() {
+      // 设置允许访问登录页面的标记
+      setAllowLoginAccess(true)
       this.$tab.reLaunch('/pages/login')
     },
     handleToAvatar() {

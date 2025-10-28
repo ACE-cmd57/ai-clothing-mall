@@ -1,0 +1,174 @@
+/* 品牌主色调配置 */
+:root {
+  /* 主品牌色 - 现代渐变橙红色 */
+  --brand-primary: linear-gradient(135deg, #ff6b6b 0%, #ff4757 100%);
+  --brand-primary-start: #ff6b6b;
+  --brand-primary-end: #ff4757;
+  
+  /* 辅助品牌色 */
+  --brand-secondary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  --brand-secondary-start: #667eea;
+  --brand-secondary-end: #764ba2;
+  
+  /* 成功状态色 */
+  --brand-success: linear-gradient(135deg, #56ab2f 0%, #a8e6cf 100%);
+  --brand-success-start: #56ab2f;
+  --brand-success-end: #a8e6cf;
+  
+  /* 警告状态色 */
+  --brand-warning: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  --brand-warning-start: #f093fb;
+  --brand-warning-end: #f5576c;
+  
+  /* 中性色 */
+  --brand-gray-1: #f8f9fa;
+  --brand-gray-2: #e9ecef;
+  --brand-gray-3: #dee2e6;
+  --brand-gray-4: #ced4da;
+  --brand-gray-5: #adb5bd;
+  --brand-gray-6: #6c757d;
+  --brand-gray-7: #495057;
+  --brand-gray-8: #343a40;
+  --brand-gray-9: #212529;
+  
+  /* 文字颜色 */
+  --brand-text-primary: #2d3436;
+  --brand-text-secondary: #636e72;
+  --brand-text-tertiary: #b2bec3;
+  
+  /* 背景色 */
+  --brand-bg-primary: #ffffff;
+  --brand-bg-secondary: #f5f6fa;
+  --brand-bg-tertiary: #f1f2f6;
+  
+  /* 边框色 */
+  --brand-border-light: #dfe4ea;
+  --brand-border-medium: #a4b0be;
+  --brand-border-dark: #747d8c;
+  
+  /* 阴影效果 */
+  --brand-shadow-light: 0 2px 12px rgba(0, 0, 0, 0.08);
+  --brand-shadow-medium: 0 4px 20px rgba(0, 0, 0, 0.12);
+  --brand-shadow-heavy: 0 8px 30px rgba(0, 0, 0, 0.16);
+  
+  /* 圆角 */
+  --brand-radius-small: 8rpx;
+  --brand-radius-medium: 16rpx;
+  --brand-radius-large: 24rpx;
+  --brand-radius-xlarge: 32rpx;
+  --brand-radius-round: 50%;
+  
+  /* 动画时长 */
+  --brand-transition-fast: 0.2s;
+  --brand-transition-normal: 0.3s;
+  --brand-transition-slow: 0.5s;
+}
+
+/* 品牌色工具类 */
+.brand-bg-primary {
+  background: var(--brand-primary);
+}
+
+.brand-bg-secondary {
+  background: var(--brand-secondary);
+}
+
+.brand-bg-success {
+  background: var(--brand-success);
+}
+
+.brand-bg-warning {
+  background: var(--brand-warning);
+}
+
+.brand-text-primary {
+  color: var(--brand-text-primary);
+}
+
+.brand-text-secondary {
+  color: var(--brand-text-secondary);
+}
+
+.brand-text-tertiary {
+  color: var(--brand-text-tertiary);
+}
+
+.brand-shadow-light {
+  box-shadow: var(--brand-shadow-light);
+}
+
+.brand-shadow-medium {
+  box-shadow: var(--brand-shadow-medium);
+}
+
+.brand-shadow-heavy {
+  box-shadow: var(--brand-shadow-heavy);
+}
+
+.brand-radius-small {
+  border-radius: var(--brand-radius-small);
+}
+
+.brand-radius-medium {
+  border-radius: var(--brand-radius-medium);
+}
+
+.brand-radius-large {
+  border-radius: var(--brand-radius-large);
+}
+
+.brand-radius-xlarge {
+  border-radius: var(--brand-radius-xlarge);
+}
+
+.brand-radius-round {
+  border-radius: var(--brand-radius-round);
+}
+
+/* 品牌按钮样式 */
+.brand-button {
+  background: var(--brand-primary);
+  color: white;
+  border: none;
+  border-radius: var(--brand-radius-medium);
+  box-shadow: var(--brand-shadow-light);
+  transition: all var(--brand-transition-fast) ease;
+}
+
+.brand-button:hover {
+  transform: translateY(-2rpx);
+  box-shadow: var(--brand-shadow-medium);
+}
+
+.brand-button:active {
+  transform: translateY(0);
+  box-shadow: var(--brand-shadow-light);
+}
+
+.brand-button-secondary {
+  background: var(--brand-secondary);
+}
+
+.brand-button-success {
+  background: var(--brand-success);
+}
+
+.brand-button-warning {
+  background: var(--brand-warning);
+}
+
+/* 品牌渐变文字 */
+.brand-gradient-text {
+  background: var(--brand-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 600;
+}
+
+.brand-gradient-text-secondary {
+  background: var(--brand-secondary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}

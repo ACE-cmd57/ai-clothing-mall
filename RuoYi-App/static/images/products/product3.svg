@@ -1,0 +1,8 @@
+<svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="180" height="180" rx="8" fill="#f8f8f8"/>
+  <path d="M40 50L40 150L50 150L50 70C50 60 55 55 90 55C125 55 130 60 130 70L130 150L140 150L140 50L90 40L40 50Z" fill="#2F4F4F"/>
+  <path d="M50 70L130 70" stroke="#708090" stroke-width="2"/>
+  <path d="M60 90L120 90" stroke="#708090" stroke-width="1"/>
+  <path d="M70 110L110 110" stroke="#708090" stroke-width="1"/>
+  <path d="M80 130L100 130" stroke="#708090" stroke-width="1"/>
+</svg>

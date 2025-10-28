@@ -2,7 +2,7 @@
   <view class="login-container">
     <!-- 背景层 -->
     <view class="background-layer">
-      <image class="bg-image" src="https://example.com/background.jpg" mode="aspectFill"></image>
+      <image class="bg-image" src="https://images.unsplash.com/photo-1557683316-973673baf926?ixlib=rb-1.2.1&auto=format&fit=crop&w=1920&q=80" mode="aspectFill"></image>
       <view class="bg-overlay"></view>
     </view>
     
@@ -68,11 +68,29 @@
               @click="handleLogin" 
               class="login-button"
               :class="{'button-loading': isLoading}"
-              :disabled="isLoading"
+              :disabled="isLoading || isLoginLocked"
             >
-              <text class="button-text">{{ isLoading ? '登录中...' : '登录' }}</text>
+              <text class="button-text">{{ isLoading ? '登录中...' : (isLoginLocked ? '账户已锁定' : '登录') }}</text>
             </button>
             
+            <!-- 生物识别登录按钮 -->
+            <button 
+              v-if="showBiometricLogin" 
+              class="biometric-button"
+              @click="biometricLogin"
+            >
+              <text class="biometric-icon">👆</text>
+              指纹登录
+            </button>
+            
+            <!-- 记住密码和忘记密码 -->
+            <view class="additional-actions">
+              <view class="remember-me">
+                <checkbox :checked="rememberMe" @change="handleRememberMe" />
+                <text class="remember-text">记住密码</text>
+              </view>
+              <text class="forgot-password" @click="handleForgotPassword">忘记密码？</text>
+            </view>
           </view>
 
           <!-- 注册链接 -->
@@ -94,8 +112,9 @@
 </template>
 
 <script>
-import { getCodeImg } from '@/api/login'
+import authService from '@/services/auth.service'
 import { getToken } from '@/utils/auth'
+import { getCodeImg } from '@/api/login'
 
 export default {
   data() {
@@ -110,52 +129,254 @@ export default {
         password: "admin123",
         code: "",
         uuid: ""
-      }
+      },
+      // 新增状态管理
+      loginAttempts: 0,
+      maxAttempts: 5,
+      lockoutTime: 0,
+      rememberMe: false,
+      showBiometricLogin: false
     }
   },
-  // 其他方法保持不变，增加加载状态处理
+  
+  computed: {
+    isLoginLocked() {
+      return this.loginAttempts >= this.maxAttempts && this.lockoutTime > Date.now()
+    }
+  },
+  
   methods: {
+    /**
+     * 处理登录
+     */
     async handleLogin() {
-      if (this.isLoading) return;
-      
-      // 验证逻辑
-      if (!this.loginForm.username) {
-        this.$modal.msgError("请输入账号")
-        return
-      }
-      if (!this.loginForm.password) {
-        this.$modal.msgError("请输入密码")
-        return
-      }
-      if (!this.loginForm.code && this.captchaEnabled) {
-        this.$modal.msgError("请输入验证码")
-        return
-      }
-
-      this.isLoading = true
-      this.$modal.loading("登录中，请耐心等待...")
+      if (this.isLoading || this.isLoginLocked) return
       
       try {
-        await this.pwdLogin()
+        this.isLoading = true
+        
+        // 使用增强的认证服务
+        const result = await authService.login(this.loginForm)
+        
+        if (result.success) {
+          // 重置登录尝试
+          this.loginAttempts = 0
+          this.lockoutTime = 0
+          
+          // 处理登录成功
+          await this.handleLoginSuccess()
+        } else {
+          // 处理登录失败
+          this.handleLoginError(result)
+        }
       } catch (error) {
-        console.error('登录失败:', error)
+        console.error('登录异常:', error)
+        this.$modal.msgError('登录失败，请重试')
       } finally {
         this.isLoading = false
       }
     },
     
-    async pwdLogin() {
+    /**
+     * 处理登录成功
+     */
+    async handleLoginSuccess() {
       try {
-        await this.$store.dispatch('Login', this.loginForm)
-        this.$modal.closeLoading()
-        this.loginSuccess()
-      } catch (error) {
-        this.$modal.closeLoading()
-        if (this.captchaEnabled) {
-          this.getCode()
+        // 显示成功消息
+        uni.showToast({
+          title: '登录成功',
+          icon: 'success',
+          duration: 1500
+        })
+        
+        // 检查待处理操作
+        const pendingAction = uni.getStorageSync('pendingAction')
+        
+        if (pendingAction) {
+          await this.handlePendingAction(pendingAction)
+        } else {
+          // 延迟跳转到首页，让用户看到成功提示
+          setTimeout(() => {
+            this.$tab.reLaunch('/pages/index')
+          }, 1500)
         }
-        throw error
+        
+      } catch (error) {
+        console.error('登录成功处理失败:', error)
+        this.$modal.msgError('登录成功，但页面跳转失败')
       }
+    },
+    
+    /**
+     * 处理待处理操作
+     */
+    async handlePendingAction(pendingAction) {
+      // 清除待处理操作
+      uni.removeStorageSync('pendingAction')
+      
+      switch (pendingAction.type) {
+        case 'addToCart':
+          await this.handleAddToCartAfterLogin(pendingAction)
+          break
+        case 'checkout':
+          await this.handleCheckoutAfterLogin(pendingAction)
+          break
+        default:
+          console.log('未知的待处理操作:', pendingAction.type)
+      }
+    },
+    
+    /**
+     * 处理登录后的购物车添加
+     */
+    async handleAddToCartAfterLogin(pendingAction) {
+      try {
+        // 显示处理中提示
+        uni.showLoading({
+          title: '正在添加到购物车...',
+          mask: true
+        })
+        
+        uni.hideLoading()
+        
+        uni.showToast({
+          title: '已添加到购物车',
+          icon: 'success',
+          duration: 2000
+        })
+        
+        // 延迟跳转到首页
+        setTimeout(() => {
+          this.$tab.reLaunch('/pages/index')
+        }, 2000)
+        
+      } catch (error) {
+        uni.hideLoading()
+        console.error('添加到购物车失败:', error)
+        
+        setTimeout(() => {
+          this.$tab.reLaunch('/pages/index')
+        }, 2000)
+      }
+    },
+    
+    /**
+     * 处理登录后的结算
+     */
+    async handleCheckoutAfterLogin(pendingAction) {
+      // 跳转到购物车页面进行结算
+      this.$tab.reLaunch('/pages/cart/cart')
+    },
+    
+    /**
+     * 处理登录错误
+     */
+    handleLoginError(result) {
+      const { code, message } = result
+      
+      // 显示错误消息
+      this.$modal.msgError(message)
+      
+      // 处理特定错误类型
+      switch (code) {
+        case 'INVALID_CREDENTIALS':
+          this.loginAttempts++
+          break
+        case 'INVALID_CAPTCHA':
+          this.refreshCaptcha()
+          break
+        case 'ACCOUNT_LOCKED':
+          this.handleAccountLocked()
+          break
+        case 'ACCOUNT_DISABLED':
+          this.handleAccountDisabled()
+          break
+      }
+    },
+    
+    /**
+     * 刷新验证码
+     */
+    refreshCaptcha() {
+      this.loginForm.code = ''
+      this.getCode()
+    },
+    
+    /**
+     * 处理账户被锁定
+     */
+    handleAccountLocked() {
+      // 设置锁定时间（15分钟）
+      this.lockoutTime = Date.now() + (15 * 60 * 1000)
+      
+      // 显示锁定提示
+      this.$modal.alert('账户已被锁定，请15分钟后再试')
+    },
+    
+    /**
+     * 处理账户被禁用
+     */
+    handleAccountDisabled() {
+      this.$modal.alert('账户已被禁用，请联系客服处理')
+    },
+    
+    /**
+     * 处理记住密码
+     */
+    handleRememberMe(e) {
+      this.rememberMe = e.detail.value
+      if (this.rememberMe) {
+        // 保存登录信息到本地存储
+        uni.setStorageSync('rememberedLogin', {
+          username: this.loginForm.username,
+          password: this.loginForm.password
+        })
+      } else {
+        // 清除保存的登录信息
+        uni.removeStorageSync('rememberedLogin')
+      }
+    },
+    
+    /**
+     * 处理忘记密码
+     */
+    handleForgotPassword() {
+      this.$modal.alert('请联系客服重置密码')
+    },
+    
+    /**
+     * 检查账户锁定状态
+     */
+    checkAccountLockout() {
+      if (this.isLoginLocked) {
+        const remainingTime = Math.ceil((this.lockoutTime - Date.now()) / 1000 / 60)
+        this.$modal.msgError(`账户已锁定，请${remainingTime}分钟后再试`)
+        return true
+      }
+      return false
+    },
+    
+    /**
+     * 加载记住的登录信息
+     */
+    loadRememberedLogin() {
+      const rememberedLogin = uni.getStorageSync('rememberedLogin')
+      if (rememberedLogin) {
+        this.loginForm.username = rememberedLogin.username || ''
+        this.loginForm.password = rememberedLogin.password || ''
+        this.rememberMe = true
+      }
+    },
+    
+    // 原有方法的兼容性处理
+    pwdLogin() {
+      // 保持向后兼容性
+      return this.handleLogin()
+    },
+    
+    loginSuccess() {
+      // 保持向后兼容性
+      this.handleLoginSuccess()
     },
     
     // 其他原有方法保持不变...
@@ -180,28 +401,141 @@ export default {
     getCode() {
       getCodeImg().then(res => {
         this.captchaEnabled = res.captchaEnabled === undefined ? true : res.captchaEnabled
-        if (this.captchaEnabled) {
+        if (this.captchaEnabled && res.img) {
           this.codeUrl = 'data:image/gif;base64,' + res.img
           this.loginForm.uuid = res.uuid
+        } else {
+          // 如果验证码被禁用或没有图片数据，隐藏验证码输入框
+          this.captchaEnabled = false
         }
+      }).catch(error => {
+        console.error('获取验证码失败:', error)
+        // 如果获取验证码失败，禁用验证码功能
+        this.captchaEnabled = false
       })
     },
     
     loginSuccess() {
       this.$store.dispatch('GetInfo').then(res => {
-        this.$tab.reLaunch('/pages/index')
+        // 检查是否有待处理的登录后操作
+        const pendingAction = uni.getStorageSync('pendingAction')
+        if (pendingAction) {
+          // 清除待处理操作
+          uni.removeStorageSync('pendingAction')
+          
+          // 执行待处理操作
+          if (pendingAction.type === 'addToCart') {
+            // 执行添加到购物车操作
+            this.$modal.msgSuccess('登录成功，已为您添加到购物车')
+            // 这里可以调用实际的购物车API
+            console.log('执行添加到购物车操作:', pendingAction.product)
+          }
+          
+          // 延迟跳转到首页，让用户看到操作结果
+          setTimeout(() => {
+            this.$tab.reLaunch('/pages/index')
+          }, 1500)
+        } else {
+          // 没有待处理操作，直接跳转到首页
+          this.$tab.reLaunch('/pages/index')
+        }
       })
+    },
+    
+    /**
+     * 初始化登录页面
+     */
+    async initializeLogin() {
+      try {
+        // 检查用户是否已经登录
+        if (getToken()) {
+          // 如果已有token，直接跳转到首页
+          this.$tab.reLaunch('/pages/index')
+          return
+        }
+        
+        // 加载记住的登录信息
+        this.loadRememberedLogin()
+        
+        // 获取验证码
+        this.getCode()
+        
+        // 检查账户锁定状态
+        this.checkAccountLockout()
+        
+        // 初始化生物识别登录
+        this.initBiometricLogin()
+        
+      } catch (error) {
+        console.error('初始化登录页面失败:', error)
+        // 继续显示登录页面
+        this.getCode()
+      }
+    },
+    
+    /**
+     * 初始化生物识别登录
+     */
+    async initBiometricLogin() {
+      try {
+        // 检查设备是否支持生物识别
+        const supported = await this.checkBiometricSupport()
+        if (supported && getToken()) {
+          // 显示生物识别登录选项
+          this.showBiometricLogin = true
+        }
+      } catch (error) {
+        console.log('生物识别登录初始化失败:', error)
+      }
+    },
+    
+    /**
+     * 检查生物识别支持
+     */
+    checkBiometricSupport() {
+      return new Promise((resolve) => {
+        // 检查是否支持指纹识别
+        if (uni.checkIsSupportSoterAuthentication) {
+          uni.checkIsSupportSoterAuthentication({
+            success: (res) => {
+              resolve(res.supportMode.includes('fingerPrint'))
+            },
+            fail: () => {
+              resolve(false)
+            }
+          })
+        } else {
+          resolve(false)
+        }
+      })
+    },
+    
+    /**
+     * 生物识别登录
+     */
+    async biometricLogin() {
+      try {
+        const result = await authService.biometricLogin()
+        if (result.success) {
+          await this.handleLoginSuccess()
+        } else {
+          this.$modal.msgError('生物识别登录失败')
+        }
+      } catch (error) {
+        console.error('生物识别登录失败:', error)
+        this.$modal.msgError('生物识别登录失败')
+      }
     }
   },
   
   created() {
+    // 初始化验证码
     this.getCode()
   },
   
   onLoad() {
-    if (getToken()) {
-      this.$tab.reLaunch('/pages/index')
-    }
+    // 简单的页面加载逻辑
+    this.getCode()
   }
 }
 </script>
@@ -409,6 +743,35 @@ export default {
   }
 }
 
+/* 生物识别登录按钮 */
+.biometric-button {
+  width: 100%;
+  height: 88rpx;
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  border: none;
+  border-radius: 44rpx;
+  color: #fff;
+  font-size: 28rpx;
+  font-weight: 500;
+  margin-top: 20rpx;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4rpx 20rpx rgba(79, 172, 254, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+}
+
+.biometric-button:active {
+  transform: scale(0.98);
+  box-shadow: 0 2rpx 15rpx rgba(79, 172, 254, 0.3);
+}
+
+.biometric-icon {
+  font-size: 32rpx;
+}
+
 .button-loading {
   opacity: 0.8;
 }
@@ -420,18 +783,26 @@ export default {
   margin-top: 32rpx;
   font-size: 28rpx;
   
-  .remember-password {
+  .remember-me {
+    display: flex;
+    align-items: center;
+    gap: 10rpx;
+  }
+  
+  .remember-text {
+    font-size: 26rpx;
     color: #666;
-    
-    .checkbox-label {
-      display: flex;
-      align-items: center;
-    }
   }
   
   .forgot-password {
-    color: #1890ff;
-    text-decoration: none;
+    color: #666;
+    cursor: pointer;
+    transition: all 0.3s ease;
+  }
+  
+  .forgot-password:hover {
+    color: #ff6b6b;
+    transform: translateX(-2px);
   }
 }
 

@@ -4,7 +4,7 @@
     <view class="top-nav">
       <!-- Material Design 返回按钮 -->
       <MaterialBackButton 
-        color="#2a6bc9" 
+        color="rgba(255, 107, 107, 0.3)" 
         size="medium" 
         :enableRipple="true"
         :enableHaptic="true"

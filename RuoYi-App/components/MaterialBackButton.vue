@@ -6,7 +6,7 @@
     :class="{ 'is-pressed': isPressed, 'has-ripple': enableRipple }"
   >
     <view class="button-content">
-      <text class="back-icon" :style="iconStyle">←</text>
+      <text class="back-icon" :style="iconStyle">◁</text>
       <view v-if="enableRipple" class="ripple" :class="{ 'active': rippleActive }"></view>
     </view>
   </view>

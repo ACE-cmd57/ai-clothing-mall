@@ -1,16 +1,16 @@
 {
   "pages": [
     {
-      "path": "pages/login",
-      "style": {
-        "navigationBarTitleText": "登录"
-      }
-    },
-    {
       "path": "pages/index",
       "style": {
         "navigationBarTitleText": "若依移动端框架",
         "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/login",
+      "style": {
+        "navigationBarTitleText": "登录"
       }
     },
     {

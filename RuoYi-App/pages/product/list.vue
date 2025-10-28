@@ -3,7 +3,7 @@
     <!-- 顶部导航栏 -->
     <view class="page-header">
       <view class="back-button" @click="goBack">
-        <text class="back-icon"><</text>
+        <text class="back-icon">◁</text>
       </view>
       <text class="page-title">{{ categoryName || '商品列表' }}</text>
       <view class="header-right"></view>

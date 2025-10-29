@@ -109,9 +109,19 @@ class AuthService {
     // 记录登录时间
     storage.set('lastLoginTime', new Date().toISOString())
     
-    // 获取用户信息
+    // 获取用户信息并更新到Vuex store
     try {
-      await this.getUserInfo()
+      const userInfo = await this.getUserInfo()
+      
+      // 确保用户信息被更新到Vuex store
+      if (getApp().$store) {
+        getApp().$store.commit('SET_TOKEN', result.token)
+        getApp().$store.commit('SET_ID', userInfo.id)
+        getApp().$store.commit('SET_NAME', userInfo.name)
+        getApp().$store.commit('SET_AVATAR', userInfo.avatar)
+        getApp().$store.commit('SET_ROLES', userInfo.roles)
+        getApp().$store.commit('SET_PERMISSIONS', userInfo.permissions)
+      }
     } catch (error) {
       console.warn('获取用户信息失败:', error)
     }

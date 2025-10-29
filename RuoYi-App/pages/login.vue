@@ -189,21 +189,27 @@ export default {
           duration: 1500
         })
         
+        // 调用GetInfo确保store中的用户信息完整更新
+        await this.$store.dispatch('GetInfo')
+        
         // 检查待处理操作
         const pendingAction = uni.getStorageSync('pendingAction')
         
         if (pendingAction) {
           await this.handlePendingAction(pendingAction)
         } else {
-          // 延迟跳转到首页，让用户看到成功提示
+          // 延迟跳转到个人中心，而不是首页
           setTimeout(() => {
-            this.$tab.reLaunch('/pages/index')
+            this.$tab.reLaunch('/pages/mine/index')
           }, 1500)
         }
         
       } catch (error) {
         console.error('登录成功处理失败:', error)
-        this.$modal.msgError('登录成功，但页面跳转失败')
+        // 即使失败也要尝试跳转到个人中心
+        setTimeout(() => {
+          this.$tab.reLaunch('/pages/mine/index')
+        }, 1500)
       }
     },
     

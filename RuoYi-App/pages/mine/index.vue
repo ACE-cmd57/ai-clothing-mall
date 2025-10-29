@@ -177,15 +177,38 @@
 export default {
   data() {
     return {
-      name: this.$store.state.user.name
+      // name会通过计算属性获取，这里不再需要
     }
   },
   computed: {
+    name() {
+      return this.$store.state.user.name
+    },
     avatar() {
       return this.$store.state.user.avatar
     },
     windowHeight() {
       return uni.getSystemInfoSync().windowHeight - 50
+    }
+  },
+  // 监听store中用户信息变化
+  watch: {
+    '$store.state.user.name': function(newName) {
+      // 当用户名变化时，可以执行一些逻辑
+      console.log('用户名更新:', newName)
+    },
+    '$store.state.user.avatar': function(newAvatar) {
+      // 当头像变化时，可以执行一些逻辑
+      console.log('头像更新:', newAvatar)
+    }
+  },
+  // 页面显示时检查登录状态并更新用户信息
+  onShow() {
+    // 主动获取用户信息以确保状态最新
+    if (this.$store.state.user.token) {
+      this.$store.dispatch('GetInfo').catch(error => {
+        console.warn('获取用户信息失败:', error)
+      })
     }
   },
   methods: {
@@ -199,7 +222,44 @@ export default {
       this.$tab.navigateTo('/pages/mine/setting/index')
     },
     handleToLogin() {
-      this.$tab.reLaunch('/pages/login')
+      // 修复登录跳转问题
+      try {
+        // 关键点：必须先导入并设置登录授权标志
+        const { setAllowLoginAccess } = require('@/permission');
+        setAllowLoginAccess(true);
+        
+        console.log('已设置登录授权，准备跳转...');
+        
+        // 直接使用uni.reLaunch进行跳转
+        uni.reLaunch({
+          url: '/pages/login',
+          success: () => {
+            console.log('登录页面跳转成功');
+          },
+          fail: (err) => {
+            console.error('登录页面跳转失败:', err);
+            // 提供备用跳转方式
+            uni.showModal({
+              title: '提示',
+              content: '跳转失败，尝试备用方式',
+              success: (res) => {
+                if (res.confirm) {
+                  uni.navigateTo({ 
+                    url: '/pages/login',
+                    fail: (err2) => {
+                      console.error('备用跳转也失败:', err2);
+                      uni.showToast({ title: '无法跳转到登录页面', icon: 'none' });
+                    }
+                  });
+                }
+              }
+            });
+          }
+        });
+      } catch (error) {
+        console.error('登录跳转异常:', error);
+        uni.showToast({ title: '系统异常，请稍后重试', icon: 'none' });
+      }
     },
     handleToAvatar() {
       this.$tab.navigateTo('/pages/mine/avatar/index')

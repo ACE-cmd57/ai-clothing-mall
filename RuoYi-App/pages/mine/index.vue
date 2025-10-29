@@ -199,11 +199,6 @@ export default {
       this.$tab.navigateTo('/pages/mine/setting/index')
     },
     handleToLogin() {
-      // 导入设置登录权限的方法
-      const { setAllowLoginAccess } = require('@/permission')
-      // 设置允许访问登录页面的标记
-      setAllowLoginAccess(true)
-      // 跳转到登录页面
       this.$tab.reLaunch('/pages/login')
     },
     handleToAvatar() {

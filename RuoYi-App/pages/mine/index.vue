@@ -37,26 +37,27 @@
         </view>
         <view class="compact-button-grid">
           <view class="compact-button-item" @click="handlePendingPayment">
-            <view class="compact-icon-container bg-orange">
-              <view class="iconfont icon-payment text-white"></view>
+            <view class="compact-icon-container">
+              <!-- 替换为本地图片 -->
+              <image src="/static/fukuan.png" mode="aspectFit" class="icon-image"></image>
             </view>
             <text class="compact-button-text">待付款</text>
           </view>
           <view class="compact-button-item" @click="handlePendingShipment">
-            <view class="compact-icon-container bg-blue">
-              <view class="iconfont icon-deliver text-white"></view>
+            <view class="compact-icon-container">
+              <image src="/static/daifahuo.png" mode="aspectFit" class="icon-image"></image>
             </view>
             <text class="compact-button-text">待发货</text>
           </view>
           <view class="compact-button-item" @click="handlePendingReceipt">
-            <view class="compact-icon-container bg-green">
-              <view class="iconfont icon-receipt text-white"></view>
+            <view class="compact-icon-container ">
+              <image src="/static/daishouhuo.png" mode="aspectFit" class="icon-image"></image>
             </view>
             <text class="compact-button-text">待收货</text>
           </view>
           <view class="compact-button-item" @click="handlePendingReview">
-            <view class="compact-icon-container bg-purple">
-              <view class="iconfont icon-review text-white"></view>
+            <view class="compact-icon-container ">
+              <image src="/static/daipinjia.png" mode="aspectFit" class="icon-image"></image>
             </view>
             <text class="compact-button-text">待评价</text>
           </view>
@@ -70,20 +71,20 @@
         </view>
         <view class="compact-button-grid">
           <view class="compact-button-item" @click="handleMyOrders">
-            <view class="compact-icon-container bg-red">
-              <view class="iconfont icon-order text-white"></view>
+            <view class="compact-icon-container ">
+              <image src="/static/wodedingdan.png" mode="aspectFit" class="icon-image"></image>
             </view>
             <text class="compact-button-text">我的订单</text>
           </view>
           <view class="compact-button-item" @click="handleMember">
-            <view class="compact-icon-container bg-pink">
-              <view class="iconfont icon-vip text-white"></view>
+            <view class="compact-icon-container ">
+              <image src="/static/qianbao.png" mode="aspectFit" class="icon-image"></image>
             </view>
             <text class="compact-button-text">钱包</text>
           </view>
           <view class="compact-button-item" @click="handleMessage">
-            <view class="compact-icon-container bg-mauve">
-              <view class="iconfont icon-message text-white"></view>
+            <view class="compact-icon-container ">
+              <image src="/static/xiaoxi.png" mode="aspectFit" class="icon-image"></image>
             </view>
             <text class="compact-button-text">消息</text>
           </view>
@@ -173,8 +174,6 @@
 </template>
 
 <script>
-import { setAllowLoginAccess } from '@/permission'
-
 export default {
   data() {
     return {
@@ -189,39 +188,7 @@ export default {
       return uni.getSystemInfoSync().windowHeight - 50
     }
   },
-  onLoad() {
-    // 页面加载时初始化用户信息
-    this.initUserInfo()
-  },
-  onShow() {
-    // 页面显示时更新用户信息状态
-    this.updateUserInfo()
-  },
   methods: {
-    // 更新用户信息状态
-    updateUserInfo() {
-      // 直接从 store 获取最新的用户信息
-      this.name = this.$store.state.user.name
-    },
-    
-    // 初始化用户信息
-    async initUserInfo() {
-      try {
-        // 检查是否有token
-        const token = this.$store.getters.token || uni.getStorageSync('App-Token')
-        if (token) {
-          // 如果有token但用户信息为空，则获取用户信息
-          if (!this.$store.state.user.name) {
-            await this.$store.dispatch('GetInfo')
-            // 更新本地data中的name
-            this.name = this.$store.state.user.name
-          }
-        }
-      } catch (error) {
-        console.error('初始化用户信息失败:', error)
-      }
-    },
-    
     handleToInfo() {
       this.$tab.navigateTo('/pages/mine/info/index')
     },
@@ -232,8 +199,6 @@ export default {
       this.$tab.navigateTo('/pages/mine/setting/index')
     },
     handleToLogin() {
-      // 设置允许访问登录页面的标记
-      setAllowLoginAccess(true)
       this.$tab.reLaunch('/pages/login')
     },
     handleToAvatar() {
@@ -437,8 +402,8 @@ page {
             align-items: center;
             justify-content: center;
             margin-bottom: 5px;
-            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
-            transition: transform 0.3s ease;
+            // box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
+            // transition: transform 0.3s ease;
           }
           
           .compact-button-text {
@@ -624,4 +589,10 @@ page {
 .bg-soft-orange { background: linear-gradient(135deg, #fdba74, #f59e0b); }
 .bg-soft-red { background: linear-gradient(135deg, #fca5a5, #ef4444); }
 .bg-soft-purple { background: linear-gradient(135deg, #c4b5fd, #8b5cf6); }
+
+.icon-image {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
 </style>

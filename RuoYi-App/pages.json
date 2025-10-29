@@ -62,11 +62,11 @@
       }
     },
     {
-      "path": "pages/mine/help/index",
-      "style": {
-        "navigationBarTitleText": "常见问题"
-      }
-    },
+        "path": "pages/mine/help/index",
+        "style": {
+          "navigationBarTitleText": "帮助中心"
+        }
+      },
     {
       "path": "pages/mine/about/index",
       "style": {

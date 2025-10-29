@@ -80,12 +80,15 @@
 </template>
 
 <script>
+import { getProduct } from '@/api/app/product'
+
 export default {
   data() {
     return {
       productId: '',
       selectedColor: '',
       selectedSize: '',
+      loading: false,
       productDetail: {
         id: '',
         name: '商品详情加载中...',
@@ -93,14 +96,10 @@ export default {
         sales: 0,
         stock: 0,
         description: '暂无商品描述',
-        colors: [],
-        sizes: []
+        colors: ['红色', '蓝色', '白色'],
+        sizes: ['S', 'M', 'L', 'XL']
       },
-      productImages: [
-        '/static/images/products/product1.svg',
-        '/static/images/products/product2.svg',
-        '/static/images/products/product3.svg'
-      ]
+      productImages: []
     };
   },
   
@@ -114,19 +113,34 @@ export default {
   methods: {
     // 加载商品详情
     loadProductDetail() {
-      // 模拟API请求延迟
-      setTimeout(() => {
-        // 模拟商品详情数据
+      if (this.loading) return;
+      
+      this.loading = true;
+      getProduct(this.productId).then(response => {
+        const product = response.data;
+        
         this.productDetail = {
-          id: this.productId,
-          name: '高品质时尚单品，舒适透气面料，简约大气设计，适合各种场合穿着',
-          price: (Math.random() * 900 + 100).toFixed(2),
-          sales: Math.floor(Math.random() * 1000),
-          stock: Math.floor(Math.random() * 500),
-          description: '本商品采用优质面料制作，舒适透气，手感柔软。简约时尚的设计风格，适合日常穿着和各种场合。精心的剪裁工艺，确保穿着效果完美。多种尺码可选，满足不同身材需求。',
+          id: product.id,
+          name: product.name || '商品名称',
+          price: product.price || '0.00',
+          sales: product.sales || 0,
+          stock: product.stock || 0,
+          description: product.description || '暂无商品描述',
           colors: ['红色', '蓝色', '白色'],
           sizes: ['S', 'M', 'L', 'XL']
         };
+        
+        // 处理商品图片
+        if (product.images) {
+          // 如果有多张图片，按逗号分隔
+          this.productImages = product.images.split(',').filter(img => img);
+        } else if (product.mainImage) {
+          // 如果只有主图
+          this.productImages = [product.mainImage];
+        } else {
+          // 默认图片
+          this.productImages = ['/static/logo.png'];
+        }
         
         // 默认选择第一个颜色和尺码
         if (this.productDetail.colors.length > 0) {
@@ -138,9 +152,18 @@ export default {
         
         // 设置页面标题
         uni.setNavigationBarTitle({
-          title: '商品详情'
+          title: product.name || '商品详情'
         });
-      }, 500);
+        
+        this.loading = false;
+      }).catch(error => {
+        console.error('加载商品详情失败:', error);
+        this.loading = false;
+        uni.showToast({
+          title: '加载商品详情失败',
+          icon: 'none'
+        });
+      });
     },
     
     // 加入购物车

@@ -78,6 +78,7 @@
 
 <script>
 import MaterialBackButton from '@/components/MaterialBackButton.vue'
+import { getCategoryTree } from '@/api/app/category'
 
 export default {
   components: {
@@ -87,59 +88,9 @@ export default {
     return {
       searchQuery: '',
       currentIndex: 0,
-      categoryList: [
-        {
-          id: 1,
-          name: '女装',
-          subcategories: [
-            { id: 11, name: '连衣裙', image: '/static/images/category/dress.svg' },
-            { id: 12, name: 'T恤', image: '/static/images/category/tshirt.svg' },
-            { id: 13, name: '牛仔裤', image: '/static/images/category/jeans.svg' },
-            { id: 14, name: '外套', image: '/static/images/category/coat.svg' }
-          ]
-        },
-        {
-          id: 2,
-          name: '男装',
-          subcategories: [
-            { id: 21, name: '衬衫', image: '/static/images/category/tshirt.svg' },
-            { id: 22, name: '卫衣', image: '/static/images/category/coat.svg' },
-            { id: 23, name: '休闲裤', image: '/static/images/category/jeans.svg' },
-            { id: 24, name: '西装', image: '/static/images/category/coat.svg' }
-          ]
-        },
-        {
-          id: 3,
-          name: '童装',
-          subcategories: [
-            { id: 31, name: '婴儿装', image: '/static/images/category/tshirt.svg' },
-            { id: 32, name: '男童', image: '/static/images/category/tshirt.svg' },
-            { id: 33, name: '女童', image: '/static/images/category/dress.svg' },
-            { id: 34, name: '校服', image: '/static/images/category/coat.svg' }
-          ]
-        },
-        {
-          id: 4,
-          name: '鞋靴',
-          subcategories: [
-            { id: 41, name: '运动鞋', image: '/static/images/category/jeans.svg' },
-            { id: 42, name: '高跟鞋', image: '/static/images/category/dress.svg' },
-            { id: 43, name: '靴子', image: '/static/images/category/coat.svg' },
-            { id: 44, name: '拖鞋', image: '/static/images/category/tshirt.svg' }
-          ]
-        },
-        {
-          id: 5,
-          name: '配饰',
-          subcategories: [
-            { id: 51, name: '包包', image: '/static/images/category/coat.svg' },
-            { id: 52, name: '手表', image: '/static/images/category/tshirt.svg' },
-            { id: 53, name: '项链', image: '/static/images/category/dress.svg' },
-            { id: 54, name: '帽子', image: '/static/images/category/jeans.svg' }
-          ]
-        }
-      ],
-      selectedCategory: {}
+      categoryList: [],
+      selectedCategory: {},
+      loading: false
     };
   },
   
@@ -147,22 +98,75 @@ export default {
     // 记录页面访问
     this.recordPageVisit('category', options);
     
-    // 默认选中第一个分类
-    if (this.categoryList.length > 0) {
-      this.selectedCategory = this.categoryList[0];
-    }
+    // 加载分类数据
+    this.loadCategories();
     
     // 如果有目标分类参数，自动选中对应分类
     if (options && options.targetCategory) {
-      const targetCategory = decodeURIComponent(options.targetCategory);
-      const categoryIndex = this.categoryList.findIndex(cat => cat.name === targetCategory);
-      if (categoryIndex !== -1) {
-        this.selectCategory(categoryIndex, this.categoryList[categoryIndex]);
-      }
+      this.targetCategory = decodeURIComponent(options.targetCategory);
     }
   },
   
   methods: {
+    // 加载分类数据
+    async loadCategories() {
+      if (this.loading) return;
+      
+      this.loading = true;
+      getCategoryTree().then(response => {
+        this.categoryList = response.data || [];
+        
+        // 默认选中第一个分类
+        if (this.categoryList.length > 0) {
+          this.selectedCategory = this.categoryList[0];
+          
+          // 如果有目标分类参数，自动选中对应分类
+          if (this.targetCategory) {
+            const categoryIndex = this.categoryList.findIndex(cat => cat.name === this.targetCategory);
+            if (categoryIndex !== -1) {
+              this.selectCategory(categoryIndex, this.categoryList[categoryIndex]);
+            }
+          }
+        }
+        this.loading = false;
+      }).catch(error => {
+        console.error('加载分类失败:', error);
+        this.loading = false;
+        
+        // 检查是否为认证错误
+        if (error === '无效的会话，或者会话已过期，请重新登录。' || error.code === 401) {
+          // 显示更明确的提示并引导用户登录
+          uni.showModal({
+            title: '需要登录',
+            content: '访问分类需要先登录账户',
+            confirmText: '去登录',
+            cancelText: '取消',
+            success: (res) => {
+              if (res.confirm) {
+                // 设置登录授权标志并跳转到登录页
+                const { setAllowLoginAccess } = require('@/permission');
+                setAllowLoginAccess(true);
+                
+                // 保存当前页面信息，登录成功后可以返回
+                uni.setStorageSync('pendingAction', {
+                  type: 'returnToCategory',
+                  data: {}
+                });
+                
+                uni.reLaunch({ url: '/pages/login' });
+              }
+            }
+          });
+        } else {
+          // 其他错误情况
+          uni.showToast({
+            title: '加载分类失败，请重试',
+            icon: 'none'
+          });
+        }
+      });
+    },
+    
     selectCategory(index, category) {
       this.currentIndex = index;
       this.selectedCategory = category;
@@ -293,6 +297,8 @@ export default {
   position: sticky;
   top: 0;
   z-index: 100;
+  justify-content: center;
+  position: relative;
 }
 
 .back-button {
@@ -313,6 +319,8 @@ export default {
   text-align: center;
   margin-right: 56rpx; /* 为返回按钮留出空间 */
 }
+
+
 
 /* 搜索区域 */
 .search-header {

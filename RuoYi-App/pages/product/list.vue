@@ -71,15 +71,19 @@
 </template>
 
 <script>
+import { listProduct, getProductsByCategoryId } from '@/api/app/product'
+
 export default {
   data() {
     return {
       searchQuery: '',
       categoryId: '',
       categoryName: '',
+      keyword: '',
       productList: [],
       page: 1,
       pageSize: 10,
+      total: 0,
       hasMore: true,
       loading: false,
       showFilterPanel: false,
@@ -141,46 +145,79 @@ export default {
       
       this.loading = true;
       
-      // 模拟API请求延迟
-      setTimeout(() => {
-        // 生成模拟数据
-        const mockProducts = [];
-        const start = (this.page - 1) * this.pageSize;
-        const end = start + this.pageSize;
-        
-        for (let i = start; i < end && i < 50; i++) {
-          mockProducts.push({
-            id: i + 1,
-            name: `${this.categoryName || '商品'} ${i + 1} - 高品质时尚单品，舒适透气面料`,
-            price: (Math.random() * 900 + 100).toFixed(2),
-            sales: Math.floor(Math.random() * 1000),
-            image: `/static/images/products/product_${i % 10 + 1}.svg`
-          });
+      // 构建查询参数
+      const queryParams = {
+        pageNum: this.page,
+        pageSize: this.pageSize
+      };
+      
+      // 如果有分类ID，使用分类查询接口
+      let apiCall;
+      if (this.categoryId) {
+        apiCall = getProductsByCategoryId(this.categoryId, queryParams);
+      } else {
+        // 否则使用通用查询接口
+        if (this.keyword) {
+          queryParams.name = this.keyword;
         }
-        
-        // 根据排序类型排序
-      if (this.sortType === 'price') {
-        mockProducts.sort((a, b) => {
-          return this.sortDirection === 'asc' ? parseFloat(a.price) - parseFloat(b.price) : parseFloat(b.price) - parseFloat(a.price);
-        });
-      } else if (this.sortType === 'sales') {
-        mockProducts.sort((a, b) => {
-          return this.sortDirection === 'desc' ? a.sales - b.sales : b.sales - a.sales; // 销量默认降序
-        });
-      } else if (this.sortType === 'newest') {
-        mockProducts.sort((a, b) => b.id - a.id); // 新品默认降序
+        apiCall = listProduct(queryParams);
       }
+      
+      apiCall.then(response => {
+        const { rows, total } = response;
+        const newProducts = rows || [];
+        
+        // 处理商品数据，确保有image字段
+        const processedProducts = newProducts.map(product => ({
+          ...product,
+          image: product.mainImage || '/static/logo.png',
+          price: product.price || 0
+        }));
         
         if (this.page === 1) {
-          this.productList = mockProducts;
+          this.productList = processedProducts;
         } else {
-          this.productList = [...this.productList, ...mockProducts];
+          this.productList = [...this.productList, ...processedProducts];
         }
         
+        this.total = total || 0;
         // 判断是否还有更多数据
-        this.hasMore = mockProducts.length === this.pageSize;
+        this.hasMore = this.productList.length < this.total;
         this.loading = false;
-      }, 800);
+      }).catch(error => {
+        this.loading = false;
+        
+        // 判断是否是认证错误
+        if (error.response && error.response.status === 401) {
+          uni.showToast({
+            title: '登录已过期，请重新登录',
+            icon: 'none',
+            duration: 2000,
+            success: () => {
+              // 清除本地存储的token和用户信息
+              try {
+                uni.removeStorageSync('App-Token');
+                uni.removeStorageSync('userInfo');
+              } catch (e) {
+                // 静默处理，避免影响用户体验
+              }
+              
+              // 延迟跳转登录页
+              setTimeout(() => {
+                uni.navigateTo({
+                  url: '/pages/login/login'
+                });
+              }, 1500);
+            }
+          });
+        } else {
+          // 其他错误显示通用提示
+          uni.showToast({
+            title: '加载商品失败，请重试',
+            icon: 'none'
+          });
+        }
+      });
     },
     
     // 显示筛选面板

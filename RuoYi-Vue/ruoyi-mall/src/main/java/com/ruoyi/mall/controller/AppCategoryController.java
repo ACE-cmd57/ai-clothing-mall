@@ -1,6 +1,8 @@
 package com.ruoyi.mall.controller;
 
 import java.util.List;
+
+import com.ruoyi.common.annotation.Anonymous;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,6 +28,7 @@ public class AppCategoryController extends BaseController
     /**
      * 获取分类列表
      */
+    @Anonymous
     @GetMapping("/list")
     public AjaxResult list(AppCategory appCategory)
     {
@@ -36,6 +39,7 @@ public class AppCategoryController extends BaseController
     /**
      * 获取分类树形结构（包含子分类）
      */
+    @Anonymous
     @GetMapping("/tree")
     public AjaxResult tree()
     {
@@ -46,6 +50,7 @@ public class AppCategoryController extends BaseController
     /**
      * 根据分类编号获取详细信息
      */
+    @Anonymous
     @GetMapping("/{id}")
     public AjaxResult getInfo(@PathVariable("id") Long id)
     {

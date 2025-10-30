@@ -1,7 +1,7 @@
-package com.ruoyi.system.mapper;
+package com.ruoyi.mall.mapper;
 
 import java.util.List;
-import com.ruoyi.system.domain.AppProduct;
+import com.ruoyi.mall.domain.AppProduct;
 
 /**
  * 商品 数据层
@@ -66,4 +66,3 @@ public interface AppProductMapper
      */
     public int deleteAppProductByIds(Long[] ids);
 }
-

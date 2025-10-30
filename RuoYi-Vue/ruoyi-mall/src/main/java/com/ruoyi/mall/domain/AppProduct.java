@@ -1,4 +1,4 @@
-package com.ruoyi.system.domain;
+package com.ruoyi.mall.domain;
 
 import java.math.BigDecimal;
 import org.apache.commons.lang3.builder.ToStringBuilder;
@@ -206,4 +206,3 @@ public class AppProduct extends BaseEntity
             .toString();
     }
 }
-

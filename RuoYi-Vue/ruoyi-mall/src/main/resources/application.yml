@@ -1,0 +1,4 @@
+mybatis:
+  mapper-locations: classpath*:mapper/mall/*.xml
+  configuration:
+    map-underscore-to-camel-case: true

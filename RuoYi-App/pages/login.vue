@@ -186,30 +186,31 @@ export default {
         uni.showToast({
           title: '登录成功',
           icon: 'success',
-          duration: 1500
+          duration: 1000
         })
         
-        // 调用GetInfo确保store中的用户信息完整更新
+        // 确保token已经设置完成后再获取用户信息
         await this.$store.dispatch('GetInfo')
         
-        // 检查待处理操作
-        const pendingAction = uni.getStorageSync('pendingAction')
-        
-        if (pendingAction) {
-          await this.handlePendingAction(pendingAction)
-        } else {
-          // 延迟跳转到个人中心，而不是首页
-          setTimeout(() => {
+        // 延迟执行跳转，确保所有状态都已正确更新
+        setTimeout(() => {
+          // 检查待处理操作
+          const pendingAction = uni.getStorageSync('pendingAction')
+          
+          if (pendingAction) {
+            this.handlePendingAction(pendingAction)
+          } else {
+            // 默认跳转到个人中心
             this.$tab.reLaunch('/pages/mine/index')
-          }, 1500)
-        }
+          }
+        }, 1000)
         
       } catch (error) {
         console.error('登录成功处理失败:', error)
-        // 即使失败也要尝试跳转到个人中心
+        // 即使失败也要跳转到个人中心
         setTimeout(() => {
           this.$tab.reLaunch('/pages/mine/index')
-        }, 1500)
+        }, 1000)
       }
     },
     

@@ -11,9 +11,13 @@ const request = config => {
   // 是否需要设置 token
   const isToken = (config.headers || {}).isToken === false
   config.header = config.header || {}
-  if (getToken() && !isToken) {
-    config.header['Authorization'] = 'Bearer ' + getToken()
+  
+  // 获取最新的token，确保请求时token是最新的
+  const currentToken = getToken()
+  if (currentToken && !isToken) {
+    config.header['Authorization'] = 'Bearer ' + currentToken
   }
+  
   // get请求映射params参数
   if (config.params) {
     let url = config.url + '?' + tansParams(config.params)

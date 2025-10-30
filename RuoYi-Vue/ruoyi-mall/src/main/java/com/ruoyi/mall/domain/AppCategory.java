@@ -1,4 +1,4 @@
-package com.ruoyi.system.domain;
+package com.ruoyi.mall.domain;
 
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
@@ -128,4 +128,3 @@ public class AppCategory extends BaseEntity
             .toString();
     }
 }
-

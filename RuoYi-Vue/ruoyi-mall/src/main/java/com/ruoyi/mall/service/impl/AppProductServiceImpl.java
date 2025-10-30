@@ -1,11 +1,12 @@
-package com.ruoyi.system.service.impl;
+package com.ruoyi.mall.service.impl;
 
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import com.ruoyi.system.mapper.AppProductMapper;
-import com.ruoyi.system.domain.AppProduct;
-import com.ruoyi.system.service.IAppProductService;
+import com.ruoyi.mall.mapper.AppProductMapper;
+import com.ruoyi.mall.domain.AppProduct;
+import com.ruoyi.mall.service.IAppProductService;
+import com.ruoyi.common.core.text.Convert;
 
 /**
  * 商品 服务层实现
@@ -34,7 +35,7 @@ public class AppProductServiceImpl implements IAppProductService
      * 查询商品列表
      * 
      * @param appProduct 商品
-     * @return 商品
+     * @return 商品集合
      */
     @Override
     public List<AppProduct> selectAppProductList(AppProduct appProduct)
@@ -81,7 +82,7 @@ public class AppProductServiceImpl implements IAppProductService
     /**
      * 批量删除商品
      * 
-     * @param ids 需要删除的商品主键
+     * @param ids 需要删除的数据主键集合
      * @return 结果
      */
     @Override
@@ -102,4 +103,3 @@ public class AppProductServiceImpl implements IAppProductService
         return appProductMapper.deleteAppProductById(id);
     }
 }
-

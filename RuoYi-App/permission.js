@@ -97,20 +97,32 @@ uni.addInterceptor('onLoad', {
     const currentPage = pages[pages.length - 1]
     const path = currentPage.route
     
-    // 如果当前页面是登录页面且未授权访问
-    if (path === 'pages/login' && !allowLoginAccess && !getToken()) {
-      uni.showToast({
-        title: '请从个人中心进入登录页面',
-        icon: 'none',
-        duration: 2000
-      })
-      
-      setTimeout(() => {
+    // 如果当前页面是登录页面
+    if (path === 'pages/login') {
+      // 如果用户已经登录，直接跳转到首页
+      if (getToken()) {
         uni.reLaunch({
           url: '/pages/index'
         })
-      }, 2000)
-    } else if (path === 'pages/login') {
+        return false
+      }
+      
+      // 如果未授权访问登录页面
+      if (!allowLoginAccess && !getToken()) {
+        uni.showToast({
+          title: '请从个人中心进入登录页面',
+          icon: 'none',
+          duration: 2000
+        })
+        
+        setTimeout(() => {
+          uni.reLaunch({
+            url: '/pages/index'
+          })
+        }, 2000)
+        return false
+      }
+      
       // 允许访问后重置标记
       allowLoginAccess = false
     }

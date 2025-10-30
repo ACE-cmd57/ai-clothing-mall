@@ -1,4 +1,4 @@
-package com.ruoyi.web.controller.app;
+package com.ruoyi.mall.controller;
 
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
-import com.ruoyi.system.domain.AppCategory;
-import com.ruoyi.system.service.IAppCategoryService;
+import com.ruoyi.mall.domain.AppCategory;
+import com.ruoyi.mall.service.IAppCategoryService;
 
 /**
  * 商品分类 - 移动端接口
@@ -52,4 +52,3 @@ public class AppCategoryController extends BaseController
         return success(appCategoryService.selectAppCategoryById(id));
     }
 }
-

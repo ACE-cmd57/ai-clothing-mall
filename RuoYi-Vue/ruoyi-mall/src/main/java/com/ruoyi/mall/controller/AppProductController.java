@@ -1,4 +1,4 @@
-package com.ruoyi.web.controller.app;
+package com.ruoyi.mall.controller;
 
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.TableDataInfo;
-import com.ruoyi.system.domain.AppProduct;
-import com.ruoyi.system.service.IAppProductService;
+import com.ruoyi.mall.domain.AppProduct;
+import com.ruoyi.mall.service.IAppProductService;
 
 /**
  * 商品 - 移动端接口
@@ -55,4 +55,3 @@ public class AppProductController extends BaseController
         return getDataTable(list);
     }
 }
-

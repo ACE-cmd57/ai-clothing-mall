@@ -1,7 +1,7 @@
-package com.ruoyi.system.service;
+package com.ruoyi.mall.service;
 
 import java.util.List;
-import com.ruoyi.system.domain.AppProduct;
+import com.ruoyi.mall.domain.AppProduct;
 
 /**
  * 商品 服务层
@@ -53,7 +53,7 @@ public interface IAppProductService
     /**
      * 批量删除商品
      * 
-     * @param ids 需要删除的商品主键集合
+     * @param ids 需要删除的数据主键集合
      * @return 结果
      */
     public int deleteAppProductByIds(Long[] ids);
@@ -66,4 +66,3 @@ public interface IAppProductService
      */
     public int deleteAppProductById(Long id);
 }
-

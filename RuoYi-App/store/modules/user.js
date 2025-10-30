@@ -65,6 +65,12 @@ const user = {
     // 获取用户信息
     GetInfo({ commit, state }) {
       return new Promise((resolve, reject) => {
+        // 确保token存在
+        if (!state.token) {
+          reject('用户未登录')
+          return
+        }
+        
         getInfo().then(res => {
           const user = res.user
 		  let avatar = user.avatar || ""

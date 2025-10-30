@@ -103,8 +103,13 @@ class AuthService {
    * @param {Object} result - 登录结果
    */
   async handleLoginSuccess(result) {
-    // 保存token
+    // 保存token到本地存储
     setToken(result.token)
+    
+    // 立即更新Vuex store中的token，确保后续请求能带上正确的token
+    if (getApp().$store) {
+      getApp().$store.commit('SET_TOKEN', result.token)
+    }
     
     // 记录登录时间
     storage.set('lastLoginTime', new Date().toISOString())
@@ -115,7 +120,6 @@ class AuthService {
       
       // 确保用户信息被更新到Vuex store
       if (getApp().$store) {
-        getApp().$store.commit('SET_TOKEN', result.token)
         getApp().$store.commit('SET_ID', userInfo.id)
         getApp().$store.commit('SET_NAME', userInfo.name)
         getApp().$store.commit('SET_AVATAR', userInfo.avatar)

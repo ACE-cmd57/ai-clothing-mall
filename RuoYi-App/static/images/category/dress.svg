@@ -1,7 +1,0 @@
-<svg width="140" height="140" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="140" height="140" rx="8" fill="#f0f0f0"/>
-  <path d="M70 20L40 120L70 110L100 120L70 20Z" fill="#FFD1DC"/>
-  <path d="M70 20C85 35 110 60 100 120" stroke="#FF69B4" stroke-width="2"/>
-  <path d="M70 20C55 35 30 60 40 120" stroke="#FF69B4" stroke-width="2"/>
-  <text x="70" y="130" font-family="Arial" font-size="14" text-anchor="middle" fill="#666">连衣裙</text>
-</svg>

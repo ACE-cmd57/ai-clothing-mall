@@ -51,7 +51,14 @@
             class="subcategory-item"
             @click="goToProductList(subcategory)"
           >
-            <image :src="subcategory.image" class="subcategory-image"></image>
+            <view class="subcategory-image-container">
+              <image 
+                :src="subcategory.image || ''" 
+                class="subcategory-image"
+                @error="handleImageError($event, subcategory)"
+                mode="aspectFill"
+              ></image>
+            </view>
             <text class="subcategory-name">{{ subcategory.name }}</text>
           </view>
         </view>
@@ -115,6 +122,23 @@ export default {
       this.loading = true;
       getCategoryTree().then(response => {
         this.categoryList = response.data || [];
+        
+        // 为子分类添加默认图片路径（临时展示用）
+        this.categoryList.forEach(category => {
+          if (category.subcategories) {
+            category.subcategories.forEach(sub => {
+              // 设置默认图片路径，使用子分类名称作为图片文件名
+              // 图片需放置在 /static/images/category/ 目录下
+              const safeFileName = encodeURIComponent(sub.name.replace(/\s+/g, '_'));
+              sub.image = `/static/images/category/${safeFileName}.jpg`;
+              
+              // 确保图片属性存在
+              if (!sub.image) {
+                sub.image = '';
+              }
+            });
+          }
+        });
         
         // 默认选中第一个分类
         if (this.categoryList.length > 0) {
@@ -204,6 +228,13 @@ export default {
       uni.switchTab({
         url: '/pages/mine/index'
       });
+    },
+    
+    // 处理图片加载失败
+    handleImageError(e, subcategory) {
+      console.log('图片加载失败:', subcategory.name);
+      // 如果图片加载失败，可以设置一个默认图片
+      e.target.src = ''; // 清空失败的图片
     },
     handleBackNavigation() {
       // 增强的返回处理

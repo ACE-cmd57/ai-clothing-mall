@@ -46,7 +46,7 @@
         class="product-item"
         @click="goToProductDetail(product.id)"
       >
-        <image :src="product.image" class="product-image"></image>
+        <image :src="product.image" class="product-image" @error="handleImageError($event, product)"></image>
         <view class="product-info">
           <text class="product-name">{{ product.name }}</text>
           <text class="product-price">¥{{ product.price }}</text>
@@ -72,6 +72,8 @@
 
 <script>
 import { listProduct, getProductsByCategoryId } from '@/api/app/product'
+import config from '@/config'
+const baseUrl = config.baseUrl
 
 export default {
   data() {
@@ -185,12 +187,29 @@ export default {
         const { rows, total } = response;
         const newProducts = rows || [];
         
-        // 处理商品数据，确保有image字段
-        const processedProducts = newProducts.map(product => ({
-          ...product,
-          image: product.mainImage || '/static/logo.png',
-          price: product.price || 0
-        }));
+        // 处理商品数据，确保有image字段并修正图片路径
+        const processedProducts = newProducts.map(product => {
+          let imageUrl = product.mainImage || '/static/logo.png';
+          
+          // 确保图片URL是完整的
+          // 1. 如果是相对路径且不以'/'开头，添加基础URL
+          if (imageUrl && !imageUrl.startsWith('http') && !imageUrl.startsWith('/')) {
+            imageUrl = baseUrl + '/' + imageUrl;
+          }
+          // 2. 如果是相对路径以'/'开头，但不以'http'开头，添加基础URL
+          else if (imageUrl && !imageUrl.startsWith('http') && imageUrl.startsWith('/')) {
+            // 检查是否已经有基础URL前缀
+            if (!imageUrl.includes(baseUrl)) {
+              imageUrl = baseUrl + imageUrl;
+            }
+          }
+          
+          return {
+            ...product,
+            image: imageUrl,
+            price: product.price || 0
+          };
+        });
         
         if (this.page === 1) {
           this.productList = processedProducts;
@@ -320,6 +339,13 @@ export default {
       uni.navigateTo({
         url: `/pages/product/detail?id=${productId}`
       });
+    },
+    
+    // 处理图片加载失败
+    handleImageError(event, product) {
+      console.log('图片加载失败:', product.image);
+      // 设置默认图片
+      event.target.src = '/static/logo.png';
     }
   }
 };

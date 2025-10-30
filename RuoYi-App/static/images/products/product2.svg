@@ -1,7 +1,0 @@
-<svg width="180" height="180" viewBox="0 0 180 180" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="180" height="180" rx="8" fill="#f8f8f8"/>
-  <path d="M50 50L50 130C50 140 60 150 90 150C120 150 130 140 130 130L130 50L90 40L50 50Z" fill="#87CEEB"/>
-  <path d="M60 70L120 70" stroke="#4682B4" stroke-width="2"/>
-  <path d="M70 90L110 90" stroke="#4682B4" stroke-width="1"/>
-  <path d="M65 110L115 110" stroke="#4682B4" stroke-width="1"/>
-</svg>

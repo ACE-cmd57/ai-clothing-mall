@@ -16,7 +16,7 @@
     <div v-show="!isLoading">
     <!-- 顶部导航 -->
     <div class="top-bar glass">
-      <div class="logo">蓝白<span>风尚</span></div>
+      <div class="logo">AI<span>服装时尚</span></div>
       <div class="search-container">
         <div class="search-box">
           <input type="text" placeholder="搜索商品..." v-model="searchText" @keyup.enter="handleSearch">
@@ -68,7 +68,7 @@
         v-for="(category, index) in categories" 
         :key="index" 
         class="category-horizontal-item"
-        @click="goToCategoryPage(category.name)"
+        @click="goToCategoryPage(category)"
       >
         <div class="category-content">
           <div class="category-name">{{ category.name }}</div>
@@ -89,14 +89,14 @@
         @click="goToProductDetail(product.id)"
       >
         <div class="product-image">
-          <img :src="product.image" :alt="product.title">
+          <img :src="product.image" :alt="product.title" @error="onImgError($event)">
           <div class="product-badge">{{ product.badge }}</div>
         </div>
         <div class="product-info">
           <h3 class="product-title">{{ product.title }}</h3>
           <div class="product-price">
-            <span class="current-price">{{ product.currentPrice }}</span>
-            <span class="original-price">{{ product.originalPrice }}</span>
+            <span class="current-price"><span style="font-size: 10px;">到手价￥</span>{{ product.salePrice }}</span>
+            <span class="original-price" v-if="product.oldPrice">{{ product.oldPrice }}</span>
           </div>
         </div>
       </div>
@@ -109,6 +109,7 @@
 <script>
 import { getToken } from '@/utils/auth'
 import { listProduct } from '@/api/app/product'
+import { listCategory } from '@/api/app/category'
 
 export default {
   name: 'FashionMall',
@@ -118,60 +119,18 @@ export default {
       currentSlide: 0,
       activeCategory: 0,
       isLoading: true,
-      categories: [
-        { 
-          name: '男装', 
-          subtitle: '商务休闲 潮流时尚',
-          icon: 'fas fa-tshirt',
-          bgImage: 'https://images.unsplash.com/photo-1617137968427-85924c800a22?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          color: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
-        },
-        { 
-          name: '女装', 
-          subtitle: '优雅气质 魅力绽放',
-          icon: 'fas fa-female',
-          bgImage: 'https://images.unsplash.com/photo-1581044777550-4cfa60707c03?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          color: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)'
-        },
-        { 
-          name: '裤装', 
-          subtitle: '舒适百搭 修身显瘦',
-          icon: 'fas fa-socks',
-          bgImage: 'https://images.unsplash.com/photo-1541099649105-0249ba5b3675?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          color: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)'
-        },
-        { 
-          name: '裙装', 
-          subtitle: '浪漫飘逸 女神范',
-          icon: 'fas fa-skirt',
-          bgImage: 'https://images.unsplash.com/photo-1539008835657-9e8e9680c956?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          color: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)'
-        },
-        { 
-          name: '鞋靴', 
-          subtitle: '舒适行走 时尚步伐',
-          icon: 'fas fa-shoe-prints',
-          bgImage: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          color: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)'
-        },
-        { 
-          name: '配饰', 
-          subtitle: '精致点缀 完美搭配',
-          icon: 'fas fa-gem',
-          bgImage: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          color: 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)'
-        }
-      ],
+      categories: [],
       slides: [
+	    { 
+		  image: 'https://f.bmcx.com/file/wannianrili/jieri/shuangshiyi.png',
+	    },
         {
           image: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80',
         },
         {
           image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80',
         },
-        {
-          image: 'https://images.unsplash.com/photo-1485231183945-fffde7cb39d1?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80',
-        }
+        
       ],
       featuredProducts: [], // 改为空数组，通过接口动态获取
       newProducts: [],
@@ -209,13 +168,25 @@ export default {
         });
       }
     },
+    async fetchCategories() {
+      try {
+        const res = await listCategory();
+        const list = (res && (res.rows || res.data)) || [];
+        this.categories = list.map(item => ({
+          id: item.categoryId || item.id,
+          name: item.categoryName || item.name
+        }));
+      } catch (e) {
+        this.categories = [];
+      }
+    },
     showSlide(n) {
       this.currentSlide = n;
     },
     setActiveCategory(index) {
       this.activeCategory = index;
     },
-    goToCategoryPage(categoryName) {
+    goToCategoryPage(category) {
       // 添加点击反馈动画
       uni.vibrateShort();
       
@@ -226,16 +197,18 @@ export default {
       });
       
       // 记录用户行为
-      this.recordUserAction('category_click', categoryName);
+      this.recordUserAction('category_click', category && category.name);
       
       // 延迟跳转以显示加载状态
       setTimeout(() => {
         uni.hideLoading();
         
         // 跳转到商品分类页面，如果指定了分类名称则传递参数
-        if (categoryName) {
+        if (category && (category.name || category.id)) {
+          const targetName = encodeURIComponent(category.name || '');
+          const targetId = encodeURIComponent(category.id || '');
           uni.navigateTo({
-            url: `/pages/category/index?targetCategory=${encodeURIComponent(categoryName)}`,
+            url: `/pages/category/index?targetCategory=${targetName}&targetCategoryId=${targetId}`,
             animationType: 'slide-in-right',
             animationDuration: 300
           });
@@ -308,18 +281,26 @@ export default {
     // 页面初始化
     async initializePage() {
       try {
+        // 分类：接口获取
+        await this.fetchCategories();
         // 热门商品: 调用listProduct按销量倒序，取前4条
         const query = { pageNum: 1, pageSize: 4, sortType: 'sales', sortDirection: 'desc' };
         const { rows } = await listProduct(query);
-        this.featuredProducts = (rows || []).map(prod => ({
-          id: prod.id,
-          image: prod.mainImage || '/static/logo.png',
-          title: prod.name,
-          currentPrice: `¥${prod.price}`,
-          originalPrice: prod.originalPrice ? `¥${prod.originalPrice}` : '',
-          badge: '热销',
-          ...prod
-        }));
+        this.featuredProducts = (rows || []).map(prod => {
+          const rawPrice = prod.price != null ? prod.price : (prod.currentPrice != null ? prod.currentPrice : 0)
+          const rawOri = prod.originalPrice != null ? prod.originalPrice : ''
+          const priceNum = typeof rawPrice === 'string' ? parseFloat(String(rawPrice).replace(/[^\d.]/g, '')) : Number(rawPrice) || 0
+          const oriNum = typeof rawOri === 'string' ? parseFloat(String(rawOri).replace(/[^\d.]/g, '')) : Number(rawOri)
+          return {
+            id: prod.id,
+            image: prod.mainImage || '/static/logo.png',
+            title: prod.name,
+            currentPrice: `¥${priceNum.toFixed(2)}`,
+            originalPrice: isNaN(oriNum) ? '' : `¥${oriNum.toFixed(2)}`,
+            badge: '热销',
+            ...prod
+          }
+        });
 
         // 新品等其它初始化
         await this.loadPageData();
@@ -397,17 +378,28 @@ export default {
         // 每次获取hotPage这一批的热门商品
         const query = { pageNum: this.hotPage, pageSize: this.hotPageSize, sortType: 'sales', sortDirection: 'desc' };
         const { rows } = await listProduct(query);
-        this.newProducts = (rows || []).map(prod => ({
-          id: prod.id,
-          image: prod.mainImage || '/static/logo.png',
-          title: prod.name,
-          currentPrice: `¥${prod.price}`,
-          originalPrice: prod.originalPrice ? `¥${prod.originalPrice}` : '',
-          badge: '热销',
-          ...prod
-        }));
+        this.newProducts = (rows || []).map(prod => {
+          const rawPrice = prod.price != null ? prod.price : (prod.currentPrice != null ? prod.currentPrice : 0)
+          const rawOri = prod.originalPrice != null ? prod.originalPrice : ''
+          const priceNum = typeof rawPrice === 'string' ? parseFloat(String(rawPrice).replace(/[^\d.]/g, '')) : Number(rawPrice) || 0
+          const oriNum = typeof rawOri === 'string' ? parseFloat(String(rawOri).replace(/[^\d.]/g, '')) : Number(rawOri)
+          return {
+            id: prod.id || prod.productId || '',
+            image: prod.mainImage || prod.thumb || '/static/logo.png',
+            title: prod.productName || prod.name || prod.title || '',
+            salePrice: prod.salePrice != null ? `¥${Number(prod.salePrice).toFixed(2)}` : '',
+            oldPrice: prod.oldPrice != null && Number(prod.oldPrice) > 0 ? `¥${Number(prod.oldPrice).toFixed(2)}` : '',
+            badge: '热销',
+            ...prod
+          }
+        });
       } catch (error) {
         uni.showToast({ title: '热门商品加载失败', icon: 'none'});
+      }
+    },
+    onImgError(e) {
+      if (e && e.target && e.target.src !== '/static/logo.png') {
+        e.target.src = '/static/logo.png';
       }
     },
     changeHotBatch() {
@@ -1049,7 +1041,8 @@ body {
   top: 8px;
   right: 8px;
   background: var(--price-red);
-  color: var(--white);
+  background-color: #e44d3a !important; /* 兜底，确保为红色 */
+  color: #ffffff !important; /* 文本强制白色，与分类页一致 */
   padding: 3px 8px;
   border-radius: 3px;
   font-size: 9px;
@@ -1084,7 +1077,7 @@ body {
 .current-price {
   font-size: 14px;
   font-weight: bold;
-  color: var(--price-red);
+  color: #e44d3a !important;
   margin-right: 6px;
 }
 

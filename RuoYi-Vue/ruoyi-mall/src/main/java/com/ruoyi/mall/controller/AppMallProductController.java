@@ -1,0 +1,104 @@
+package com.ruoyi.mall.controller;
+
+import java.util.List;
+import javax.servlet.http.HttpServletResponse;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import com.ruoyi.common.annotation.Log;
+import com.ruoyi.common.core.controller.BaseController;
+import com.ruoyi.common.core.domain.AjaxResult;
+import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.mall.domain.AppMallProduct;
+import com.ruoyi.mall.service.IAppMallProductService;
+import com.ruoyi.common.utils.poi.ExcelUtil;
+import com.ruoyi.common.core.page.TableDataInfo;
+
+/**
+ * 商品信息（SPU）Controller
+ * 
+ * @author ruoyi
+ * @date 2025-10-30
+ */
+@RestController
+@RequestMapping("/mall/product")
+public class AppMallProductController extends BaseController
+{
+    @Autowired
+    private IAppMallProductService appMallProductService;
+
+    /**
+     * 查询商品信息（SPU）列表
+     */
+    @PreAuthorize("@ss.hasPermi('mall:product:list')")
+    @GetMapping("/list")
+    public TableDataInfo list(AppMallProduct appMallProduct)
+    {
+        startPage();
+        List<AppMallProduct> list = appMallProductService.selectAppMallProductList(appMallProduct);
+        return getDataTable(list);
+    }
+
+    /**
+     * 导出商品信息（SPU）列表
+     */
+    @PreAuthorize("@ss.hasPermi('mall:product:export')")
+    @Log(title = "商品信息（SPU）", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public void export(HttpServletResponse response, AppMallProduct appMallProduct)
+    {
+        List<AppMallProduct> list = appMallProductService.selectAppMallProductList(appMallProduct);
+        ExcelUtil<AppMallProduct> util = new ExcelUtil<AppMallProduct>(AppMallProduct.class);
+        util.exportExcel(response, list, "商品信息（SPU）数据");
+    }
+
+    /**
+     * 获取商品信息（SPU）详细信息
+     */
+    @PreAuthorize("@ss.hasPermi('mall:product:query')")
+    @GetMapping(value = "/{productId}")
+    public AjaxResult getInfo(@PathVariable("productId") String productId)
+    {
+        return success(appMallProductService.selectAppMallProductByProductId(productId));
+    }
+
+    /**
+     * 新增商品信息（SPU）
+     */
+    @PreAuthorize("@ss.hasPermi('mall:product:add')")
+    @Log(title = "商品信息（SPU）", businessType = BusinessType.INSERT)
+    @PostMapping
+    public AjaxResult add(@RequestBody AppMallProduct appMallProduct)
+    {
+        return toAjax(appMallProductService.insertAppMallProduct(appMallProduct));
+    }
+
+    /**
+     * 修改商品信息（SPU）
+     */
+    @PreAuthorize("@ss.hasPermi('mall:product:edit')")
+    @Log(title = "商品信息（SPU）", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public AjaxResult edit(@RequestBody AppMallProduct appMallProduct)
+    {
+        return toAjax(appMallProductService.updateAppMallProduct(appMallProduct));
+    }
+
+    /**
+     * 删除商品信息（SPU）
+     */
+    @PreAuthorize("@ss.hasPermi('mall:product:remove')")
+    @Log(title = "商品信息（SPU）", businessType = BusinessType.DELETE)
+	@DeleteMapping("/{productIds}")
+    public AjaxResult remove(@PathVariable String[] productIds)
+    {
+        return toAjax(appMallProductService.deleteAppMallProductByProductIds(productIds));
+    }
+}

@@ -72,23 +72,26 @@
 				this.loading = true
 				getProduct(this.productId)
 					.then(res => {
-						const product = res.data || {}
-						this.productDetail = {
-							id: product.id,
-							name: product.name || '商品名称',
-							price: product.price || '0.00',
-							sales: product.sales || 0,
-							stock: product.stock || 0,
-							description: product.description || '暂无商品描述'
-						}
-						// 处理图片
-						if (product.images) {
-							this.productImages = String(product.images)
-								.split(',')
-								.map(s => s.trim())
-								.filter(Boolean)
-						} else if (product.mainImage) {
-							this.productImages = [product.mainImage]
+					const product = res.data || {}
+					const rawPrice = (product.salePrice != null ? product.salePrice : (product.price != null ? product.price : (product.currentPrice != null ? product.currentPrice : (product.originalPrice != null ? product.originalPrice : 0))))
+					const priceNumber = typeof rawPrice === 'string' ? parseFloat(String(rawPrice).replace(/[^\d.]/g, '')) : Number(rawPrice) || 0
+					this.productDetail = {
+						id: product.id || product.productId || '',
+						name: product.name || product.productName || '商品名称',
+						price: priceNumber.toFixed(2),
+						sales: product.totalSales || product.sales || 0,
+						stock: product.totalStock || product.stock || 0,
+						description: product.description || '暂无商品描述'
+					}
+					// 处理图片（支持 images/neturl、mainImage/thumb）
+					const imgs = product.images || product.neturl || ''
+					if (imgs) {
+						this.productImages = String(imgs)
+							.split(',')
+							.map(s => s.trim())
+							.filter(Boolean)
+					} else if (product.mainImage || product.thumb) {
+						this.productImages = [product.mainImage || product.thumb]
 						} else {
 							this.productImages = ['/static/logo.png']
 						}

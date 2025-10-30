@@ -85,7 +85,7 @@
 
 <script>
 import MaterialBackButton from '@/components/MaterialBackButton.vue'
-import { getCategoryTree } from '@/api/app/category'
+import { listCategory } from '@/api/app/category'
 
 export default {
   components: {
@@ -112,6 +112,9 @@ export default {
     if (options && options.targetCategory) {
       this.targetCategory = decodeURIComponent(options.targetCategory);
     }
+    if (options && options.targetCategoryId) {
+      this.targetCategoryId = decodeURIComponent(options.targetCategoryId);
+    }
   },
   
   methods: {
@@ -120,36 +123,71 @@ export default {
       if (this.loading) return;
       
       this.loading = true;
-      getCategoryTree().then(response => {
-        this.categoryList = response.data || [];
-        
+      listCategory().then(response => {
+        const cats = response.data || response.rows || [];
+        // 统一规范字段
+        const normalized = cats.map(item => ({
+          id: item.categoryId || item.id,
+          name: item.categoryName || item.name,
+          parentId: item.parentId || item.parent_id || item.pid || null,
+          subcategories: item.subcategories || item.children || []
+        }));
+        // 若后端未返回树结构，则基于 parentId 组装二级分类
+        const hasProvidedTree = normalized.some(c => c.subcategories && c.subcategories.length > 0);
+        if (hasProvidedTree) {
+          this.categoryList = normalized.map(({ id, name, subcategories }) => ({ id, name, subcategories }));
+        } else {
+          const idToNode = {};
+          normalized.forEach(c => { idToNode[c.id] = { id: c.id, name: c.name, subcategories: [] }; });
+          const roots = [];
+          normalized.forEach(c => {
+            if (c.parentId && idToNode[c.parentId]) {
+              idToNode[c.parentId].subcategories.push(idToNode[c.id]);
+            } else {
+              roots.push(idToNode[c.id]);
+            }
+          });
+          this.categoryList = roots.length > 0 ? roots : Object.values(idToNode);
+        }
         // 为子分类添加默认图片路径（临时展示用）
         this.categoryList.forEach(category => {
           if (category.subcategories) {
             category.subcategories.forEach(sub => {
-              // 设置默认图片路径，使用子分类名称作为图片文件名
-              // 图片需放置在 /static/images/category/ 目录下
               const safeFileName = encodeURIComponent(sub.name.replace(/\s+/g, '_'));
               sub.image = `/static/images/category/${safeFileName}.jpg`;
-              
-              // 确保图片属性存在
-              if (!sub.image) {
-                sub.image = '';
-              }
+              if (!sub.image) sub.image = '';
             });
           }
         });
-        
-        // 默认选中第一个分类
+        // 默认选中 & 精确跳转
         if (this.categoryList.length > 0) {
-          this.selectedCategory = this.categoryList[0];
-          
-          // 如果有目标分类参数，自动选中对应分类
-          if (this.targetCategory) {
-            const categoryIndex = this.categoryList.findIndex(cat => cat.name === this.targetCategory);
-            if (categoryIndex !== -1) {
-              this.selectCategory(categoryIndex, this.categoryList[categoryIndex]);
+          // 先按 id 匹配
+          if (this.targetCategoryId) {
+            const idxById = this.categoryList.findIndex(cat => String(cat.id || '') === String(this.targetCategoryId));
+            if (idxById !== -1) {
+              this.selectCategory(idxById, this.categoryList[idxById]);
+            } else {
+              // 再按名称匹配
+              if (this.targetCategory) {
+                const idxByName = this.categoryList.findIndex(cat => cat.name === this.targetCategory);
+                if (idxByName !== -1) {
+                  this.selectCategory(idxByName, this.categoryList[idxByName]);
+                } else {
+                  this.selectedCategory = this.categoryList[0];
+                }
+              } else {
+                this.selectedCategory = this.categoryList[0];
+              }
             }
+          } else if (this.targetCategory) {
+            const idxByName = this.categoryList.findIndex(cat => cat.name === this.targetCategory);
+            if (idxByName !== -1) {
+              this.selectCategory(idxByName, this.categoryList[idxByName]);
+            } else {
+              this.selectedCategory = this.categoryList[0];
+            }
+          } else {
+            this.selectedCategory = this.categoryList[0];
           }
         }
         this.loading = false;
@@ -233,8 +271,10 @@ export default {
     // 处理图片加载失败
     handleImageError(e, subcategory) {
       console.log('图片加载失败:', subcategory.name);
-      // 如果图片加载失败，可以设置一个默认图片
-      e.target.src = ''; // 清空失败的图片
+      // 图片加载失败时回退到占位图
+      if (e && e.target && e.target.src !== '/static/logo.png') {
+        e.target.src = '/static/logo.png';
+      }
     },
     handleBackNavigation() {
       // 增强的返回处理

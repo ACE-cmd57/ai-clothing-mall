@@ -41,16 +41,21 @@
     <!-- 商品列表 -->
     <view class="product-list" v-if="productList.length > 0">
       <view 
-        v-for="product in productList" 
-        :key="product.id"
-        class="product-item"
+        v-for="(product, index) in productList" 
+        :key="product.id || index"
+        class="product-card"
         @click="goToProductDetail(product.id)"
       >
-        <image :src="product.image" class="product-image" @error="handleImageError($event, product)"></image>
+        <view class="product-image">
+          <image :src="product.image" :alt="product.title" @error="handleImageError($event, product)" class="product-img-el"></image>
+          <view class="product-badge">热销</view>
+        </view>
         <view class="product-info">
-          <text class="product-name">{{ product.name }}</text>
-          <text class="product-price">¥{{ product.price }}</text>
-          <text class="product-sales">销量 {{ product.sales }}</text>
+          <view class="product-title">{{ product.productName || product.title || product.name || '' }}</view>
+          <view class="product-price">
+            <text class="current-price"><text style="font-size: 10px;">到手价￥</text>{{ product.salePrice }}</text>
+            <text class="original-price" v-if="product.oldPrice">{{ product.oldPrice }}</text>
+          </view>
         </view>
       </view>
     </view>
@@ -71,7 +76,7 @@
 </template>
 
 <script>
-import { listProduct, getProductsByCategoryId } from '@/api/app/product'
+import { listProduct } from '@/api/app/product'
 import config from '@/config'
 const baseUrl = config.baseUrl
 
@@ -171,43 +176,31 @@ export default {
         pageSize: this.pageSize
       };
       
-      // 如果有分类ID，使用分类查询接口
-      let apiCall;
+      // 使用通用查询接口；若有分类ID则加入过滤参数
       if (this.categoryId) {
-        apiCall = getProductsByCategoryId(this.categoryId, queryParams);
-      } else {
-        // 否则使用通用查询接口
-        if (this.keyword) {
-          queryParams.name = this.keyword;
-        }
-        apiCall = listProduct(queryParams);
+        queryParams.categoryId = this.categoryId;
       }
+      if (this.keyword) {
+        queryParams.name = this.keyword;
+      }
+      const apiCall = listProduct(queryParams);
       
       apiCall.then(response => {
         const { rows, total } = response;
         const newProducts = rows || [];
         
         // 处理商品数据，确保有image字段并修正图片路径
-        const processedProducts = newProducts.map(product => {
-          let imageUrl = product.mainImage || '/static/logo.png';
-          
-          // 确保图片URL是完整的
-          // 1. 如果是相对路径且不以'/'开头，添加基础URL
-          if (imageUrl && !imageUrl.startsWith('http') && !imageUrl.startsWith('/')) {
-            imageUrl = baseUrl + '/' + imageUrl;
-          }
-          // 2. 如果是相对路径以'/'开头，但不以'http'开头，添加基础URL
-          else if (imageUrl && !imageUrl.startsWith('http') && imageUrl.startsWith('/')) {
-            // 检查是否已经有基础URL前缀
-            if (!imageUrl.includes(baseUrl)) {
-              imageUrl = baseUrl + imageUrl;
-            }
-          }
-          
+        const processedProducts = newProducts.map(prod => {
+          const imageUrl = prod.mainImage || prod.thumb || '/static/logo.png';
           return {
-            ...product,
+            id: prod.id || prod.productId || '',
             image: imageUrl,
-            price: product.price || 0
+            productName: prod.productName || prod.name || prod.title || '',
+            title: prod.productName || prod.name || prod.title || '',
+            salePrice: prod.salePrice != null ? `¥${Number(prod.salePrice).toFixed(2)}` : '',
+            oldPrice: prod.oldPrice != null && Number(prod.oldPrice) > 0 ? `¥${Number(prod.oldPrice).toFixed(2)}` : '',
+            badge: '热销',
+            ...prod
           };
         });
         
@@ -465,68 +458,85 @@ export default {
   font-size: 24rpx;
 }
 
-/* 商品列表样式 */
+/* 首页风格商品卡样式移植 */
 .product-list {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 20rpx;
-  padding: 20rpx;
-  background-color: #f5f5f5;
+  gap: 12px;
+  padding: 0 15px;
+  margin-bottom: 20px;
 }
-
-.product-item {
-  background-color: #fff;
-  border-radius: 12rpx;
+.product-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
-
+.product-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+}
 .product-image {
+  position: relative;
+  height: 150px;
+  overflow: hidden;
+}
+.product-img-el {
   width: 100%;
-  height: 300rpx;
-  background: #f5f5f5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #999;
-  font-size: 24rpx;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s;
 }
-
+.product-card:hover .product-img-el {
+  transform: scale(1.05);
+}
+.product-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: #e44d3a;
+  color: #fff;
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 600;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
 .product-info {
-  padding: 20rpx;
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
+  padding: 12px;
 }
-
-.product-name {
-  font-size: 28rpx;
+.product-title {
+  font-size: 13px;
+  margin-bottom: 6px;
   color: #333;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  margin-bottom: 10rpx;
+  height: 36px;
   line-height: 1.4;
-  flex-grow: 1;
 }
-
 .product-price {
-  font-size: 32rpx;
-  color: #FF6B6B;
-  font-weight: bold;
-  margin-bottom: 10rpx;
-  display: block;
+  display: flex;
+  align-items: center;
+  margin-bottom: 10px;
 }
-
-.product-sales {
-  font-size: 24rpx;
-  color: #999;
+.current-price {
+  font-size: 14px;
+  font-weight: bold;
+  color: #e44d3a !important;
+  margin-right: 6px;
+}
+.original-price {
+  font-size: 11px;
+  color: #666;
+  text-decoration: line-through;
 }
 
 /* 空状态样式 */

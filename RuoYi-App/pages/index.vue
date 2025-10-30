@@ -19,8 +19,8 @@
       <div class="logo">蓝白<span>风尚</span></div>
       <div class="search-container">
         <div class="search-box">
-          <i class="fas fa-search"></i>
           <input type="text" placeholder="搜索商品..." v-model="searchText" @keyup.enter="handleSearch">
+          <img src="/static/sousuo.png" alt="搜索" class="search-icon" @click="handleSearch">
         </div>
       </div>
       <div class="user-actions">
@@ -38,11 +38,11 @@
           class="slide"
         >
           <img :src="slide.image" :alt="slide.title">
-          <div class="slide-content">
+<!--          <div class="slide-content">
             <h2>{{ slide.title }}</h2>
             <p>{{ slide.description }}</p>
             <button>{{ slide.buttonText }}</button>
-          </div>
+          </div> -->
         </div>
       </div>
       <div class="slider-controls">
@@ -76,53 +76,17 @@
       </div>
     </div>
     
-    <!-- 热门商品 -->
+    <!-- 热门商品（分页刷新） -->
     <div class="section-title">
       热门商品
-      <a href="#">查看更多 <i class="fas fa-chevron-right"></i></a>
+      <a class="change-batch" @click="changeHotBatch">换一批 <i class="fas fa-sync-alt"></i></a>
     </div>
-    
-    <div class="product-grid">
-      <div 
-        v-for="(product, index) in featuredProducts" 
-        :key="index" 
-        class="product-card"
-      >
-        <div class="product-image">
-          <img :src="product.image" :alt="product.title">
-          <div class="product-badge">{{ product.badge }}</div>
-        </div>
-        <div class="product-info">
-          <h3 class="product-title">{{ product.title }}</h3>
-          <div class="product-price">
-            <span class="current-price">{{ product.currentPrice }}</span>
-            <span class="original-price">{{ product.originalPrice }}</span>
-          </div>
-          <div class="product-actions">
-            <button class="add-to-cart" @click="addToCart(product)">加入购物车</button>
-            <!-- <button 
-              class="wishlist" 
-              :class="{ active: product.isWishlisted }"
-              @click="toggleWishlist(product, 'featuredProducts', index)"
-            >
-              {{ product.isWishlisted ? '♥' : '♡' }}
-            </button> -->
-          </div>
-        </div>
-      </div>
-    </div>
-    
-    <!-- 新品上市 -->
-    <div class="section-title">
-      新品上市
-      <a href="#">查看更多 <i class="fas fa-chevron-right"></i></a>
-    </div>
-    
     <div class="product-grid">
       <div 
         v-for="(product, index) in newProducts" 
         :key="index" 
         class="product-card"
+        @click="goToProductDetail(product.id)"
       >
         <div class="product-image">
           <img :src="product.image" :alt="product.title">
@@ -133,16 +97,6 @@
           <div class="product-price">
             <span class="current-price">{{ product.currentPrice }}</span>
             <span class="original-price">{{ product.originalPrice }}</span>
-          </div>
-          <div class="product-actions">
-            <button class="add-to-cart" @click="addToCart(product)">加入购物车</button>
-            <!-- <button 
-              class="wishlist" 
-              :class="{ active: product.isWishlisted }"
-              @click="toggleWishlist(product, 'newProducts', index)"
-            >
-              {{ product.isWishlisted ? '♥' : '♡' }}
-            </button> -->
           </div>
         </div>
       </div>
@@ -154,6 +108,7 @@
 
 <script>
 import { getToken } from '@/utils/auth'
+import { listProduct } from '@/api/app/product'
 
 export default {
   name: 'FashionMall',
@@ -210,98 +165,23 @@ export default {
       slides: [
         {
           image: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80',
-          title: '夏季新品上市',
-          description: '精选优质面料，舒适透气',
-          buttonText: '立即购买'
         },
         {
           image: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80',
-          title: '限时特惠',
-          description: '全场低至5折，多买多优惠',
-          buttonText: '查看详情'
         },
         {
           image: 'https://images.unsplash.com/photo-1485231183945-fffde7cb39d1?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80',
-          title: '设计师合作款',
-          description: '独家设计，展现个性魅力',
-          buttonText: '探索更多'
         }
       ],
-      featuredProducts: [
-        {
-          image: 'https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          title: '优雅气质连衣裙 夏季新款',
-          currentPrice: '¥299',
-          originalPrice: '¥399',
-          badge: '热销',
-          isWishlisted: false
-        },
-        {
-          image: 'https://images.unsplash.com/photo-1586790170083-2f9ceadc732d?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          title: '男士休闲衬衫 商务百搭',
-          currentPrice: '¥189',
-          originalPrice: '¥249',
-          badge: '新品',
-          isWishlisted: false
-        },
-        {
-          image: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          title: '时尚运动鞋 轻便舒适',
-          currentPrice: '¥359',
-          originalPrice: '¥499',
-          badge: '特惠',
-          isWishlisted: false
-        },
-        {
-          image: 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          title: '时尚手提包 大容量设计',
-          currentPrice: '¥199',
-          originalPrice: '¥269',
-          badge: '热销',
-          isWishlisted: false
-        }
-      ],
-      newProducts: [
-        {
-          image: 'https://images.unsplash.com/photo-1505022610485-0249ba5b3675?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          title: '修身牛仔裤 百搭款式',
-          currentPrice: '¥159',
-          originalPrice: '¥199',
-          badge: '新品',
-          isWishlisted: false
-        },
-        {
-          image: 'https://images.unsplash.com/photo-1588099768531-a72d4a198538?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          title: '休闲连帽卫衣 秋季新款',
-          currentPrice: '¥129',
-          originalPrice: '¥169',
-          badge: '特惠',
-          isWishlisted: false
-        },
-        {
-          image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          title: '时尚腕表 商务休闲',
-          currentPrice: '¥459',
-          originalPrice: '¥599',
-          badge: '新品',
-          isWishlisted: false
-        },
-        {
-          image: 'https://images.unsplash.com/photo-1544441893-675973e31985?ixlib=rb-1.2.1&auto=format&fit=crop&w=500&q=80',
-          title: '时尚太阳镜 防紫外线',
-          currentPrice: '¥129',
-          originalPrice: '¥199',
-          badge: '热销',
-          isWishlisted: false
-        }
-      ]
+      featuredProducts: [], // 改为空数组，通过接口动态获取
+      newProducts: [],
+      hotPage: 1,
+      hotPageSize: 10,
     }
   },
   mounted() {
-    // 页面加载完成处理
     this.initializePage();
-    
-    // 自动轮播
+    this.loadHotProducts();
     this.autoSlide = setInterval(() => {
       this.showSlide((this.currentSlide + 1) % this.slides.length);
     }, 5000);
@@ -315,7 +195,18 @@ export default {
   methods: {
     handleSearch() {
       if (this.searchText.trim() !== '') {
-        alert(`搜索: ${this.searchText}`);
+        // 跳转到商品列表页面，并传递搜索关键词
+        uni.navigateTo({
+          url: `/pages/product/list?keyword=${encodeURIComponent(this.searchText.trim())}`,
+          animationType: 'slide-in-right',
+          animationDuration: 300
+        });
+      } else {
+        uni.showToast({
+          title: '请输入搜索关键词',
+          icon: 'none',
+          duration: 1500
+        });
       }
     },
     showSlide(n) {
@@ -417,24 +308,28 @@ export default {
     // 页面初始化
     async initializePage() {
       try {
-        // 模拟数据加载
+        // 热门商品: 调用listProduct按销量倒序，取前4条
+        const query = { pageNum: 1, pageSize: 4, sortType: 'sales', sortDirection: 'desc' };
+        const { rows } = await listProduct(query);
+        this.featuredProducts = (rows || []).map(prod => ({
+          id: prod.id,
+          image: prod.mainImage || '/static/logo.png',
+          title: prod.name,
+          currentPrice: `¥${prod.price}`,
+          originalPrice: prod.originalPrice ? `¥${prod.originalPrice}` : '',
+          badge: '热销',
+          ...prod
+        }));
+
+        // 新品等其它初始化
         await this.loadPageData();
-        
-        // 添加页面加载动画
         this.animatePageElements();
-        
-        // 设置加载完成状态
         this.isLoading = false;
-        
       } catch (error) {
         console.error('页面初始化失败:', error);
         this.isLoading = false;
-        
-        // 显示错误提示
         uni.showToast({
-          title: '加载失败，请重试',
-          icon: 'none',
-          duration: 2000
+          title: '加载失败，请重试', icon: 'none', duration: 2000
         });
       }
     },
@@ -490,6 +385,35 @@ export default {
       } catch (error) {
         console.log('记录用户行为失败:', error);
       }
+    },
+    // 商品卡点击跳转详情
+    goToProductDetail(id) {
+      uni.navigateTo({
+        url: `/pages/productDetail/productDetail?id=${id}`
+      });
+    },
+    async loadHotProducts() {
+      try {
+        // 每次获取hotPage这一批的热门商品
+        const query = { pageNum: this.hotPage, pageSize: this.hotPageSize, sortType: 'sales', sortDirection: 'desc' };
+        const { rows } = await listProduct(query);
+        this.newProducts = (rows || []).map(prod => ({
+          id: prod.id,
+          image: prod.mainImage || '/static/logo.png',
+          title: prod.name,
+          currentPrice: `¥${prod.price}`,
+          originalPrice: prod.originalPrice ? `¥${prod.originalPrice}` : '',
+          badge: '热销',
+          ...prod
+        }));
+      } catch (error) {
+        uni.showToast({ title: '热门商品加载失败', icon: 'none'});
+      }
+    },
+    changeHotBatch() {
+      // 换一批，页码+1，超出最大翻回第一页，商品总数可从API获得
+      this.hotPage += 1;
+      this.loadHotProducts();
     }
   }
 }
@@ -590,11 +514,23 @@ body {
   transition: all var(--brand-transition-normal) ease;
 }
 
-.search-box i {
-  color: var(--brand-primary-start);
-  margin-right: 8px;
-  opacity: 0.8;
-  font-size: 14px;
+.search-box .search-icon {
+  width: 20px;
+  height: 20px;
+  margin-left: 8px;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: all 0.3s ease;
+  flex-shrink: 0;
+}
+
+.search-box .search-icon:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.search-box .search-icon:active {
+  transform: scale(0.95);
 }
 
 .search-box input {
@@ -728,71 +664,90 @@ body {
 }
 
 .section-title a {
-  font-size: 0.9rem;
-  color: #666;
+  font-size: 0.85rem;
+  color: #999;
   text-decoration: none;
+  transition: color 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
 }
 
 .section-title a:hover {
-  color: #ff6b35;
+  color: var(--primary-blue);
+}
+
+.section-title a i {
+  font-size: 0.7rem;
+  transition: transform 0.3s ease;
+}
+
+.section-title a:hover i.fa-sync-alt {
+  transform: rotate(180deg);
 }
 
 /* 横向分类 */
 .category-horizontal {
   display: flex;
   overflow-x: auto;
-  padding: 0 20px 20px;
-  gap: 20px;
-  scrollbar-width: none; /* Firefox */
+  padding: 0 15px 20px;
+  gap: 8px;
+  scrollbar-width: none;
 }
 
 .category-horizontal::-webkit-scrollbar {
-  display: none; /* Chrome Safari */
+  display: none;
 }
 
 .category-horizontal-item {
   flex: 0 0 auto;
-  background: linear-gradient(135deg, var(--brand-bg-primary) 0%, var(--brand-bg-secondary) 100%);
-  border-radius: var(--brand-radius-large);
-  padding: 12px 24px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(42, 107, 201, 0.15);
+  border-radius: 12px;
+  padding: 3px 8px;
   cursor: pointer;
-  box-shadow: var(--brand-shadow-light);
-  transition: all var(--brand-transition-normal) ease;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  transition: all 0.3s ease;
   white-space: nowrap;
-  min-width: 140px;
-  height: 80px;
+  min-width: auto;
+  height: auto;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .category-horizontal-item:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--brand-shadow-medium);
-  background: linear-gradient(135deg, var(--brand-primary-start) 0%, var(--brand-primary-end) 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(42, 107, 201, 0.15);
+  border-color: rgba(42, 107, 201, 0.3);
+  background: rgba(255, 255, 255, 1);
 }
 
-.category-horizontal-item:hover .category-name {
-  color: white;
-}
-
-.category-horizontal-item:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+.category-horizontal-item:active {
+  transform: translateY(0);
 }
 
 .category-content {
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 100%;
 }
 
 .category-name {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--brand-text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dark);
   text-align: center;
-  transition: all var(--brand-transition-normal) ease;
+  transition: color 0.3s ease;
+  line-height: 1.3;
+}
+
+.category-horizontal-item:hover .category-name {
+  color: var(--primary-blue);
 }
 
 /* 现代分类卡片样式 */

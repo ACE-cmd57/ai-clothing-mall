@@ -337,7 +337,7 @@ export default {
     // 跳转到商品详情
     goToProductDetail(productId) {
       uni.navigateTo({
-        url: `/pages/product/detail?id=${productId}`
+        url: `/pages/productDetail/productDetail?id=${productId}`
       });
     },
     

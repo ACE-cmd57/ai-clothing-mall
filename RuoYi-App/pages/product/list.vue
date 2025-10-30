@@ -19,20 +19,20 @@
     
     <!-- 筛选和排序栏 -->
     <view class="filter-bar">
-      <view class="filter-item" @click="sortType = 'default'; page = 1; loadProducts();">
+      <view class="filter-item" :class="{ active: sortType === 'default' }" @click="sortType = 'default'; page = 1; loadProducts();">
         综合 <text class="sort-icon">{{ sortType === 'default' ? '↓' : '' }}</text>
       </view>
-      <view class="filter-item" @click="handlePriceSort">
+      <view class="filter-item" :class="{ active: sortType === 'price' }" @click="handlePriceSort">
         价格 
         <text class="sort-icon">
           {{ sortType === 'price' ? (sortDirection === 'asc' ? '↑' : '↓') : '' }}
         </text>
       </view>
-      <view class="filter-item" @click="sortType = 'sales'; sortDirection = 'desc'; page = 1; loadProducts();">
+      <view class="filter-item" :class="{ active: sortType === 'sales' }" @click="sortType = 'sales'; sortDirection = 'desc'; page = 1; loadProducts();">
         销量 
         <text class="sort-icon">{{ sortType === 'sales' ? '↓' : '' }}</text>
       </view>
-      <view class="filter-item" @click="sortType = 'newest'; sortDirection = 'desc'; page = 1; loadProducts();">
+      <view class="filter-item" :class="{ active: sortType === 'newest' }" @click="sortType = 'newest'; sortDirection = 'desc'; page = 1; loadProducts();">
         新品 
         <text class="sort-icon">{{ sortType === 'newest' ? '↓' : '' }}</text>
       </view>
@@ -124,8 +124,26 @@ export default {
   
   methods: {
     // 返回上一页
-    goBack() {
-      uni.navigateBack()
+    async goBack() {
+      try {
+        // 尝试执行返回操作
+        uni.navigateBack({
+          delta: 1,
+          fail: async () => {
+            // 如果无法返回，则跳转到首页作为回退选项
+            console.log('无法返回上一页，跳转到首页');
+            await uni.switchTab({
+              url: '/pages/index'
+            });
+          }
+        });
+      } catch (error) {
+        console.error('返回操作失败:', error);
+        // 出错时也跳转到首页
+        uni.switchTab({
+          url: '/pages/index'
+        });
+      }
     },
     
     // 处理搜索
@@ -310,31 +328,30 @@ export default {
 <style scoped>
 .product-list-container {
   padding-bottom: 20rpx;
-  background: var(--brand-bg-secondary);
+  background: #f5f5f5;
   min-height: 100vh;
 }
 
 /* 搜索框样式 */
 .search-container {
   padding: 15rpx 20rpx;
-  background: var(--brand-bg-primary);
-  border-bottom: 1rpx solid var(--brand-border-light);
-  box-shadow: var(--brand-shadow-light);
+  background: #fff;
+  border-bottom: 1px solid #eee;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .search-box {
   display: flex;
   align-items: center;
-  background: var(--brand-bg-secondary);
+  background: #f5f5f5;
   border-radius: 35rpx;
   padding: 0 30rpx;
   height: 70rpx;
-  box-shadow: var(--brand-shadow-light);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
 .search-icon {
   font-size: 28rpx;
-  color: var(--brand-text-tertiary);
   margin-right: 15rpx;
 }
 
@@ -342,14 +359,10 @@ export default {
   flex: 1;
   height: 70rpx;
   font-size: 28rpx;
-  color: var(--brand-text-primary);
+  color: #333;
   background: transparent;
   outline: none;
   border: none;
-}
-
-.search-box input::placeholder {
-  color: var(--brand-text-tertiary);
 }
 
 /* 顶部导航栏样式 */
@@ -358,9 +371,9 @@ export default {
   align-items: center;
   justify-content: space-between;
   padding: 20rpx 30rpx;
-  background: var(--brand-primary);
+  background: #FF6B6B;
   color: white;
-  box-shadow: var(--brand-shadow-light);
+  box-shadow: 0 2px 8px rgba(255, 107, 107, 0.2);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -373,11 +386,6 @@ export default {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform var(--brand-transition-fast) ease;
-}
-
-.back-button:active {
-  transform: scale(0.95);
 }
 
 .back-icon {
@@ -404,35 +412,31 @@ export default {
   justify-content: space-around;
   align-items: center;
   padding: 20rpx 0;
-  background-color: var(--brand-bg-primary);
-  border-bottom: 1rpx solid var(--brand-border-light);
+  background-color: #fff;
+  border-bottom: 1px solid #eee;
   position: sticky;
   top: 0;
   z-index: 10;
-  box-shadow: var(--brand-shadow-light);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
 }
 
 .filter-item {
   display: flex;
   align-items: center;
   font-size: 28rpx;
-  color: var(--brand-text-secondary);
+  color: #666;
   padding: 15rpx 20rpx;
-  border-radius: var(--brand-radius-small);
-  transition: all var(--brand-transition-normal) ease;
   cursor: pointer;
 }
 
 .filter-item.active {
-  color: var(--brand-primary-start);
+  color: #FF6B6B;
   font-weight: 600;
-  background-color: rgba(255, 107, 107, 0.08);
 }
 
 .sort-icon {
   margin-left: 8rpx;
   font-size: 24rpx;
-  color: var(--brand-text-tertiary);
 }
 
 /* 商品列表样式 */
@@ -441,35 +445,28 @@ export default {
   grid-template-columns: repeat(2, 1fr);
   gap: 20rpx;
   padding: 20rpx;
-  background-color: var(--brand-bg-secondary);
-  min-height: calc(100vh - 200rpx);
+  background-color: #f5f5f5;
 }
 
 .product-item {
-  background-color: var(--brand-bg-primary);
-  border-radius: var(--brand-radius-large);
+  background-color: #fff;
+  border-radius: 12rpx;
   overflow: hidden;
-  box-shadow: var(--brand-shadow-light);
-  transition: all var(--brand-transition-normal) ease;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
-.product-item:hover {
-  transform: translateY(-5rpx);
-  box-shadow: var(--brand-shadow-medium);
-}
-
 .product-image {
   width: 100%;
   height: 300rpx;
-  background: linear-gradient(135deg, var(--brand-gray-1) 0%, var(--brand-gray-2) 100%);
+  background: #f5f5f5;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--brand-text-tertiary);
+  color: #999;
   font-size: 24rpx;
 }
 
@@ -482,7 +479,7 @@ export default {
 
 .product-name {
   font-size: 28rpx;
-  color: var(--brand-text-primary);
+  color: #333;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
@@ -495,7 +492,7 @@ export default {
 
 .product-price {
   font-size: 32rpx;
-  color: var(--brand-primary-start);
+  color: #FF6B6B;
   font-weight: bold;
   margin-bottom: 10rpx;
   display: block;
@@ -503,18 +500,18 @@ export default {
 
 .product-sales {
   font-size: 24rpx;
-  color: var(--brand-text-secondary);
+  color: #999;
 }
 
 /* 空状态样式 */
 .empty-state {
   text-align: center;
   padding: 100rpx 0;
-  color: var(--brand-text-secondary);
-  background: var(--brand-bg-primary);
+  color: #999;
+  background: #fff;
   margin: 20rpx;
-  border-radius: var(--brand-radius-medium);
-  box-shadow: var(--brand-shadow-light);
+  border-radius: 12rpx;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
 }
 
 /* 加载更多样式 */
@@ -522,64 +519,24 @@ export default {
 .no-more {
   text-align: center;
   padding: 20rpx 0;
-  color: var(--brand-text-secondary);
+  color: #999;
   font-size: 26rpx;
   margin: 20rpx;
-  border-radius: var(--brand-radius-medium);
+  border-radius: 12rpx;
 }
 
 .load-more {
-  background-color: var(--brand-bg-primary);
-  box-shadow: var(--brand-shadow-light);
-  transition: all var(--brand-transition-normal) ease;
+  background-color: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
   cursor: pointer;
 }
 
-.load-more:active {
-  background-color: var(--brand-gray-2);
-}
-
 .no-more {
-  background-color: var(--brand-bg-primary);
-  box-shadow: var(--brand-shadow-light);
+  background-color: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
 }
 
 /* 响应式设计 */
-@media screen and (max-width: 768px) {
-  .search-box {
-    height: 60rpx;
-    padding: 0 20rpx;
-  }
-  
-  .search-box input {
-    height: 60rpx;
-    font-size: 26rpx;
-  }
-  
-  .filter-item {
-    font-size: 26rpx;
-    padding: 12rpx 15rpx;
-  }
-  
-  .product-name {
-    font-size: 26rpx;
-  }
-  
-  .product-price {
-    font-size: 30rpx;
-  }
-  
-  .product-list {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 15rpx;
-    padding: 15rpx;
-  }
-  
-  .product-image {
-    height: 280rpx;
-  }
-}
-
 @media screen and (max-width: 480px) {
   .page-header {
     padding: 15rpx 20rpx;
@@ -591,6 +548,24 @@ export default {
   
   .search-container {
     padding: 10rpx 15rpx;
+  }
+  
+  .search-box {
+    height: 60rpx;
+    padding: 0 20rpx;
+  }
+  
+  .search-box input {
+    height: 60rpx;
+    font-size: 26rpx;
+  }
+  
+  .filter-bar {
+    padding: 15rpx 0;
+  }
+  
+  .filter-item {
+    font-size: 26rpx;
   }
   
   .product-list {
@@ -607,36 +582,12 @@ export default {
     padding: 15rpx;
   }
   
-  .filter-bar {
-    padding: 15rpx 0;
-  }
-}
-
-@media screen and (min-width: 1024px) {
-  .product-list {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20rpx;
-    padding: 20rpx;
+  .product-name {
+    font-size: 26rpx;
   }
   
-  .product-image {
-    height: 320rpx;
-  }
-  
-  .product-info {
-    padding: 20rpx;
-  }
-}
-
-@media screen and (min-width: 1200px) {
-  .product-list {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20rpx;
-    padding: 20rpx;
-  }
-  
-  .product-image {
-    height: 350rpx;
+  .product-price {
+    font-size: 30rpx;
   }
 }
 </style>

@@ -96,6 +96,12 @@
       "style": {
         "navigationBarTitleText": "商品列表"
       }
+    },
+    {
+      "path": "pages/productDetail/productDetail",
+      "style": {
+        "navigationBarTitleText": "商品详情"
+      }
     }
   ],
   "tabBar": {

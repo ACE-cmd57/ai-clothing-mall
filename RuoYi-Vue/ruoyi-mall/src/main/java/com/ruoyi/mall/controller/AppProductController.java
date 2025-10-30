@@ -1,11 +1,14 @@
 package com.ruoyi.mall.controller;
 
 import java.util.List;
+
+import com.ruoyi.common.annotation.Anonymous;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.TableDataInfo;
@@ -27,6 +30,7 @@ public class AppProductController extends BaseController
     /**
      * 查询商品列表
      */
+    @Anonymous
     @GetMapping("/list")
     public TableDataInfo list(AppProduct appProduct)
     {

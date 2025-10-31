@@ -92,10 +92,11 @@
           <img :src="product.image" :alt="product.title" @error="onImgError($event)">
           <div class="product-badge">{{ product.badge }}</div>
         </div>
+		
         <div class="product-info">
-          <h3 class="product-title">{{ product.title }}</h3>
+          <h4 class="product-title">{{ product.title }}</h4>
           <div class="product-price">
-            <span class="current-price"><span style="font-size: 10px;">到手价￥</span>{{ product.salePrice }}</span>
+            <span class="current-price"><span style="font-size: 20rpx;">到手价￥</span>{{ product.salePrice }}</span>
             <span class="original-price" v-if="product.oldPrice">{{ product.oldPrice }}</span>
           </div>
         </div>
@@ -136,6 +137,9 @@ export default {
       newProducts: [],
       hotPage: 1,
       hotPageSize: 10,
+      allHotProducts: [], // 保存所有已获取的热门商品数据
+      hotProductTotal: 0, // 热门商品总数
+      hotProductIndex: 0, // 当前循环获取的起始索引
     }
   },
   mounted() {
@@ -332,7 +336,7 @@ export default {
       const elements = document.querySelectorAll('.category-card, .product-card');
       elements.forEach((element, index) => {
         element.style.opacity = '0';
-        element.style.transform = 'translateY(20px)';
+        element.style.transform = 'translateY(20rpx)';
         
         setTimeout(() => {
           element.style.transition = 'all 0.6s ease';
@@ -375,27 +379,68 @@ export default {
     },
     async loadHotProducts() {
       try {
-        // 每次获取hotPage这一批的热门商品
-        const query = { pageNum: this.hotPage, pageSize: this.hotPageSize, sortType: 'sales', sortDirection: 'desc' };
-        const { rows } = await listProduct(query);
-        this.newProducts = (rows || []).map(prod => {
-          const rawPrice = prod.price != null ? prod.price : (prod.currentPrice != null ? prod.currentPrice : 0)
-          const rawOri = prod.originalPrice != null ? prod.originalPrice : ''
-          const priceNum = typeof rawPrice === 'string' ? parseFloat(String(rawPrice).replace(/[^\d.]/g, '')) : Number(rawPrice) || 0
-          const oriNum = typeof rawOri === 'string' ? parseFloat(String(rawOri).replace(/[^\d.]/g, '')) : Number(rawOri)
-          return {
-            id: prod.id || prod.productId || '',
-            image: prod.mainImage || prod.thumb || '/static/logo.png',
-            title: prod.productName || prod.name || prod.title || '',
-            salePrice: prod.salePrice != null ? `¥${Number(prod.salePrice).toFixed(2)}` : '',
-            oldPrice: prod.oldPrice != null && Number(prod.oldPrice) > 0 ? `¥${Number(prod.oldPrice).toFixed(2)}` : '',
-            badge: '热销',
-            ...prod
-          }
-        });
+        // 如果 allHotProducts 为空，说明是首次加载，需要从API获取数据
+        if (this.allHotProducts.length === 0) {
+          // 获取第一页数据，pageSize 设置为较大的值以确保获取足够的数据
+          const query = { pageNum: 1, pageSize: 100, sortType: 'sales', sortDirection: 'desc', status: 0 };
+          const response = await listProduct(query);
+          const { rows, total } = response || {};
+          
+          // 转换并保存所有商品数据
+          this.allHotProducts = (rows || []).map(prod => {
+            const rawPrice = prod.price != null ? prod.price : (prod.currentPrice != null ? prod.currentPrice : 0)
+            const rawOri = prod.originalPrice != null ? prod.originalPrice : ''
+            const priceNum = typeof rawPrice === 'string' ? parseFloat(String(rawPrice).replace(/[^\d.]/g, '')) : Number(rawPrice) || 0
+            const oriNum = typeof rawOri === 'string' ? parseFloat(String(rawOri).replace(/[^\d.]/g, '')) : Number(rawOri)
+            return {
+              id: prod.id || prod.productId || '',
+              image: prod.mainImage || prod.thumb || '/static/logo.png',
+              title: prod.productName || prod.name || prod.title || '',
+              salePrice: prod.salePrice != null ? `¥${Number(prod.salePrice).toFixed(2)}` : 
+                        (priceNum > 0 ? `¥${priceNum.toFixed(2)}` : ''),
+              oldPrice: prod.oldPrice != null && Number(prod.oldPrice) > 0 ? `¥${Number(prod.oldPrice).toFixed(2)}` : 
+                       (oriNum > 0 && oriNum > priceNum ? `¥${oriNum.toFixed(2)}` : ''),
+              badge: '热销',
+              ...prod
+            }
+          });
+          
+          this.hotProductTotal = total || this.allHotProducts.length;
+        }
+        
+        // 从已保存的数据中循环获取 hotPageSize 条数据
+        this.getHotProductsFromCache();
+        
       } catch (error) {
+        console.error('热门商品加载失败:', error);
         uni.showToast({ title: '热门商品加载失败', icon: 'none'});
+        // 如果API失败，尝试从缓存中获取
+        if (this.allHotProducts.length > 0) {
+          this.getHotProductsFromCache();
+        }
       }
+    },
+    
+    // 从缓存数据中循环获取热门商品
+    getHotProductsFromCache() {
+      if (this.allHotProducts.length === 0) {
+        this.newProducts = [];
+        return;
+      }
+      
+      const result = [];
+      const startIndex = this.hotProductIndex;
+      
+      // 循环获取 hotPageSize 条数据
+      for (let i = 0; i < this.hotPageSize; i++) {
+        const index = (startIndex + i) % this.allHotProducts.length;
+        result.push(this.allHotProducts[index]);
+      }
+      
+      this.newProducts = result;
+      
+      // 更新下一次的起始索引（如果超过总数，从头开始）
+      this.hotProductIndex = (startIndex + this.hotPageSize) % this.allHotProducts.length;
     },
     onImgError(e) {
       if (e && e.target && e.target.src !== '/static/logo.png') {
@@ -403,9 +448,14 @@ export default {
       }
     },
     changeHotBatch() {
-      // 换一批，页码+1，超出最大翻回第一页，商品总数可从API获得
-      this.hotPage += 1;
-      this.loadHotProducts();
+      // 换一批：从缓存数据中获取下一批数据（循环获取）
+      // 如果缓存为空，先加载数据
+      if (this.allHotProducts.length === 0) {
+        this.loadHotProducts();
+      } else {
+        // 直接从缓存中获取下一批数据
+        this.getHotProductsFromCache();
+      }
     }
   }
 }
@@ -448,7 +498,7 @@ body {
 }
 
 .app {
-  padding-bottom: 20px;
+  padding-bottom: 40rpx;
 }
 
 /* 毛玻璃效果通用样式 */
@@ -456,13 +506,13 @@ body {
   background: var(--glass-bg);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
+  border: 1rpx solid var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
 
 /* 顶部导航 */
 .top-bar {
-  padding: 12px 15px;
+  padding: 24rpx 30rpx;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -478,7 +528,7 @@ body {
 }
 
 .logo {
-  font-size: 20px;
+  font-size: 40rpx;
   font-weight: bold;
   color: var(--primary-blue);
   flex-shrink: 0;
@@ -490,7 +540,7 @@ body {
 
 .search-container {
   flex: 1;
-  margin: 0 10px;
+  margin: 0 20rpx;
 }
 
 .search-box {
@@ -507,9 +557,9 @@ body {
 }
 
 .search-box .search-icon {
-  width: 20px;
-  height: 20px;
-  margin-left: 8px;
+  width: 40rpx;
+  height: 40rpx;
+  margin-left: 16rpx;
   cursor: pointer;
   opacity: 0.7;
   transition: all 0.3s ease;
@@ -530,13 +580,13 @@ body {
     border: none;
     background: transparent;
     outline: none;
-    font-size: 14px;
+    font-size: 28rpx;
     color: var(--text-dark);
   }
 
 .search-box input::placeholder {
   color: var(--text-light);
-  font-size: 14px;
+  font-size: 28rpx;
 }
 
 .user-actions {
@@ -1021,7 +1071,7 @@ body {
 
 .product-image {
   position: relative;
-  height: 150px;
+  height: 360rpx;
   overflow: hidden;
 }
 
@@ -1051,20 +1101,20 @@ body {
   -webkit-backdrop-filter: blur(5px);
 }
 
-.product-info {
-  padding: 12px;
-}
+/* .product-info {
+  padding: 24rpx;
+} */
 
 .product-title {
-  font-size: 13px;
-  margin-bottom: 6px;
+  font-size: 23rpx;
+  margin: 0;
+  padding: 8rpx 0;
   color: var(--text-dark);
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  height: 36px;
   line-height: 1.4;
 }
 
@@ -1174,11 +1224,6 @@ body {
     height: 130px;
   }
   
-  .product-title {
-    font-size: 12px;
-    height: 32px;
-  }
-  
   .current-price {
     font-size: 13px;
   }
@@ -1211,10 +1256,6 @@ body {
     height: 130px;
   }
   
-  .product-title {
-    font-size: 12px;
-    height: 32px;
-  }
   
   .current-price {
     font-size: 13px;
@@ -1248,10 +1289,6 @@ body {
     height: 120px;
   }
   
-  .product-title {
-    font-size: 11px;
-    height: 30px;
-  }
   
   .current-price {
     font-size: 12px;

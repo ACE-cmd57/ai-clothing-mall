@@ -2,7 +2,7 @@
   <view class="product-list-container">
     <!-- 顶部导航栏 -->
     <view class="page-header">
-      <view class="back-button" @click="goBack">
+      <view class="back-button" :class="{ 'disabled': isNavigating }" @click="goBack">
         <text class="back-icon">◁</text>
       </view>
       <text class="page-title">{{ categoryName || '商品列表' }}</text>
@@ -53,7 +53,7 @@
         <view class="product-info">
           <view class="product-title">{{ product.productName || product.title || product.name || '' }}</view>
           <view class="product-price">
-            <text class="current-price"><text style="font-size: 10px;">到手价￥</text>{{ product.salePrice }}</text>
+            <text class="current-price"><text style="font-size: 20rpx;">到手价￥</text>{{ product.salePrice }}</text>
             <text class="original-price" v-if="product.oldPrice">{{ product.oldPrice }}</text>
           </view>
         </view>
@@ -93,6 +93,7 @@ export default {
       total: 0,
       hasMore: true,
       loading: false,
+      isNavigating: false, // 是否正在导航中，防止重复点击
       showFilterPanel: false,
       showSortOptions: false,
       showFilterOptions: false,
@@ -131,24 +132,71 @@ export default {
   
   methods: {
     // 返回上一页
-    async goBack() {
+    goBack() {
+      // 如果正在导航中，忽略本次点击
+      if (this.isNavigating) {
+        console.log('正在返回中，忽略重复点击');
+        return;
+      }
+      
+      // 设置导航状态，防止重复点击
+      this.isNavigating = true;
+      
+      // 获取页面栈
+      const pages = getCurrentPages();
+      
       try {
-        // 尝试执行返回操作
-        uni.navigateBack({
-          delta: 1,
-          fail: async () => {
-            // 如果无法返回，则跳转到首页作为回退选项
-            console.log('无法返回上一页，跳转到首页');
-            await uni.switchTab({
+        // 如果页面栈中有上一页，则返回
+        if (pages.length > 1) {
+          uni.navigateBack({
+            delta: 1,
+            success: () => {
+              console.log('返回上一页成功');
+            },
+            fail: (err) => {
+              console.error('返回上一页失败:', err);
+              // 返回失败，重置状态并跳转到首页
+              this.isNavigating = false;
+              uni.switchTab({
+                url: '/pages/index',
+                fail: () => {
+                  uni.reLaunch({
+                    url: '/pages/index'
+                  });
+                }
+              });
+            },
+            complete: () => {
+              // 延迟重置状态，确保页面跳转完成
+              setTimeout(() => {
+                this.isNavigating = false;
+              }, 500);
+            }
+          });
+        } else {
+          // 没有上一页，直接跳转到首页
+          console.log('没有上一页，跳转到首页');
+          this.isNavigating = false;
+          uni.switchTab({
+            url: '/pages/index',
+            fail: () => {
+              uni.reLaunch({
+                url: '/pages/index'
+              });
+            }
+          });
+        }
+      } catch (error) {
+        console.error('返回操作异常:', error);
+        // 出错时重置状态并跳转到首页
+        this.isNavigating = false;
+        uni.switchTab({
+          url: '/pages/index',
+          fail: () => {
+            uni.reLaunch({
               url: '/pages/index'
             });
           }
-        });
-      } catch (error) {
-        console.error('返回操作失败:', error);
-        // 出错时也跳转到首页
-        uni.switchTab({
-          url: '/pages/index'
         });
       }
     },
@@ -181,8 +229,14 @@ export default {
         queryParams.categoryId = this.categoryId;
       }
       if (this.keyword) {
-        queryParams.name = this.keyword;
+        // 后端使用 productName 字段进行模糊查询
+        queryParams.productName = this.keyword;
       }
+      
+      // 添加状态过滤，只查询上架商品（status = 0）
+      queryParams.status = 0;
+      
+      console.log('加载商品参数:', queryParams);
       const apiCall = listProduct(queryParams);
       
       apiCall.then(response => {
@@ -216,36 +270,38 @@ export default {
         this.loading = false;
       }).catch(error => {
         this.loading = false;
+        console.error('加载商品失败:', error);
+        console.error('错误详情:', {
+          message: error.message || error,
+          categoryId: this.categoryId,
+          keyword: this.keyword,
+          page: this.page
+        });
         
-        // 判断是否是认证错误
-        if (error.response && error.response.status === 401) {
-          uni.showToast({
-            title: '登录已过期，请重新登录',
-            icon: 'none',
-            duration: 2000,
-            success: () => {
-              // 清除本地存储的token和用户信息
-              try {
-                uni.removeStorageSync('App-Token');
-                uni.removeStorageSync('userInfo');
-              } catch (e) {
-                // 静默处理，避免影响用户体验
-              }
-              
-              // 延迟跳转登录页
-              setTimeout(() => {
-                uni.navigateTo({
-                  url: '/pages/login/login'
-                });
-              }, 1500);
-            }
-          });
+        // 判断是否是认证错误（401）
+        if (error === '无效的会话，或者会话已过期，请重新登录。' || 
+            (error.response && error.response.status === 401)) {
+          // 匿名访问失败，静默处理，不提示登录
+          console.warn('匿名访问商品列表被拒绝');
+          // 显示空列表而不是错误提示
+          this.productList = [];
+          this.hasMore = false;
         } else {
-          // 其他错误显示通用提示
+          // 其他错误显示通用提示，但提供更友好的错误信息
+          const errorMsg = error.message || error || '加载商品失败，请重试';
+          console.error('商品加载错误:', errorMsg);
+          
           uni.showToast({
-            title: '加载商品失败，请重试',
-            icon: 'none'
+            title: errorMsg.length > 20 ? '加载商品失败，请重试' : errorMsg,
+            icon: 'none',
+            duration: 2000
           });
+          
+          // 如果第一页加载失败，显示空状态
+          if (this.page === 1) {
+            this.productList = [];
+            this.hasMore = false;
+          }
         }
       });
     },
@@ -355,8 +411,8 @@ export default {
 .search-container {
   padding: 15rpx 20rpx;
   background: #fff;
-  border-bottom: 1px solid #eee;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  border-bottom: 2rpx solid #eee;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
 }
 
 .search-box {
@@ -366,7 +422,7 @@ export default {
   border-radius: 35rpx;
   padding: 0 30rpx;
   height: 70rpx;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.05);
 }
 
 .search-icon {
@@ -392,7 +448,7 @@ export default {
   padding: 20rpx 30rpx;
   background: #FF6B6B;
   color: white;
-  box-shadow: 0 2px 8px rgba(255, 107, 107, 0.2);
+  box-shadow: 0 4rpx 16rpx rgba(255, 107, 107, 0.2);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -405,6 +461,12 @@ export default {
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: opacity 0.3s;
+}
+
+.back-button.disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .back-icon {
@@ -432,11 +494,11 @@ export default {
   align-items: center;
   padding: 20rpx 0;
   background-color: #fff;
-  border-bottom: 1px solid #eee;
+  border-bottom: 2rpx solid #eee;
   position: sticky;
   top: 0;
   z-index: 10;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
 }
 
 .filter-item {
@@ -462,27 +524,27 @@ export default {
 .product-list {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-  padding: 0 15px;
-  margin-bottom: 20px;
+  gap: 24rpx;
+  padding: 0 30rpx;
+  margin-bottom: 40rpx;
 }
 .product-card {
   background: var(--glass-bg);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  backdrop-filter: blur(20rpx);
+  -webkit-backdrop-filter: blur(20rpx);
+  border: 2rpx solid var(--glass-border);
+  border-radius: 24rpx;
   overflow: hidden;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 8rpx 20rpx rgba(0, 0, 0, 0.05);
   transition: transform 0.3s ease, box-shadow 0.3s ease;
 }
 .product-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  transform: translateY(-6rpx);
+  box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.1);
 }
 .product-image {
   position: relative;
-  height: 150px;
+  height: 300rpx;
   overflow: hidden;
 }
 .product-img-el {
@@ -496,45 +558,44 @@ export default {
 }
 .product-badge {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 16rpx;
+  right: 16rpx;
   background: #e44d3a;
   color: #fff;
-  padding: 3px 8px;
-  border-radius: 3px;
-  font-size: 9px;
+  padding: 6rpx 16rpx;
+  border-radius: 6rpx;
+  font-size: 18rpx;
   font-weight: 600;
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(10rpx);
+  -webkit-backdrop-filter: blur(10rpx);
 }
 .product-info {
-  padding: 12px;
+  padding: 24rpx;
 }
 .product-title {
-  font-size: 13px;
-  margin-bottom: 6px;
+  margin-top: 12rpx;
+  margin-bottom: 12rpx;
   color: #333;
   overflow: hidden;
   text-overflow: ellipsis;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
-  height: 36px;
   line-height: 1.4;
 }
 .product-price {
   display: flex;
   align-items: center;
-  margin-bottom: 10px;
+  margin-bottom: 20rpx;
 }
 .current-price {
-  font-size: 14px;
+  font-size: 28rpx;
   font-weight: bold;
   color: #e44d3a !important;
-  margin-right: 6px;
+  margin-right: 12rpx;
 }
 .original-price {
-  font-size: 11px;
+  font-size: 22rpx;
   color: #666;
   text-decoration: line-through;
 }
@@ -547,7 +608,7 @@ export default {
   background: #fff;
   margin: 20rpx;
   border-radius: 12rpx;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
 }
 
 /* 加载更多样式 */
@@ -563,13 +624,13 @@ export default {
 
 .load-more {
   background-color: #fff;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
   cursor: pointer;
 }
 
 .no-more {
   background-color: #fff;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 4rpx 20rpx rgba(0, 0, 0, 0.05);
 }
 
 /* 响应式设计 */

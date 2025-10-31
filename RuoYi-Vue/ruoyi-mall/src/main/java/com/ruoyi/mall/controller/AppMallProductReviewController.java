@@ -2,6 +2,8 @@ package com.ruoyi.mall.controller;
 
 import java.util.List;
 import javax.servlet.http.HttpServletResponse;
+
+import com.ruoyi.common.annotation.Anonymous;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,6 +39,7 @@ public class AppMallProductReviewController extends BaseController
     /**
      * 查询商品评价列表
      */
+    @Anonymous
     @PreAuthorize("@ss.hasPermi('mall:review:list')")
     @GetMapping("/list")
     public TableDataInfo list(AppMallProductReview appMallProductReview)

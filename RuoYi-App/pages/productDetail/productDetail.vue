@@ -1,8 +1,20 @@
 <template>
-	<view class="product-detail-container">
+	<view class="product-detail-page">
+		<!-- 顶部导航栏 -->
+		<view class="page-header">
+			<view class="back-button" :class="{ 'disabled': isNavigating }" @click="goBack">
+				<text class="back-icon">◁</text>
+			</view>
+		</view>
+		<view class="product-detail-container">
 		<!-- 图片轮播 -->
 		<view class="image-slider" v-if="productImages.length">
-			<swiper :indicator-dots="true" autoplay circular>
+			<swiper 
+				:indicator-dots="true" 
+				:indicator-color="'rgba(255, 255, 255, 0.5)'"
+				:indicator-active-color="'rgba(255, 255, 255, 0.9)'"
+				autoplay 
+				circular>
 				<swiper-item v-for="(image, index) in productImages" :key="index">
 					<image :src="image" class="product-image"></image>
 				</swiper-item>
@@ -30,7 +42,7 @@
 					<text>首页</text>
 				</view>
 				<view class="icon-item" @click="goToCart">
-					<image src="/static/images/icon/cart.svg" class="bar-icon"></image>
+					<image src="/static/images/tabbar/gwc.png" class="bar-icon"></image>
 					<text>购物车</text>
 				</view>
 			</view>
@@ -40,15 +52,20 @@
 			</view>
 		</view>
 	</view>
+	</view>
 </template>
 
 <script>
 	import { getProduct } from '@/api/app/product'
+	import { getToken } from '@/utils/auth'
+	import { setAllowLoginAccess } from '@/permission'
+	
 	export default {
 		data() {
 			return {
 				productId: '',
 				loading: false,
+				isNavigating: false, // 是否正在导航中，防止重复点击
 				productDetail: {
 					id: '',
 					name: '商品详情加载中...',
@@ -67,20 +84,91 @@
 			}
 		},
 		methods: {
+			// 返回上一页
+			goBack() {
+				// 如果正在导航中，忽略本次点击
+				if (this.isNavigating) {
+					console.log('正在返回中，忽略重复点击');
+					return;
+				}
+				
+				// 设置导航状态，防止重复点击
+				this.isNavigating = true;
+				
+				// 获取页面栈
+				const pages = getCurrentPages();
+				
+				try {
+					// 如果页面栈中有上一页，则返回
+					if (pages.length > 1) {
+						uni.navigateBack({
+							delta: 1,
+							success: () => {
+								// 返回成功，状态会在页面销毁时重置
+								console.log('返回上一页成功');
+							},
+							fail: (err) => {
+								console.error('返回上一页失败:', err);
+								// 返回失败，重置状态并跳转到首页
+								this.isNavigating = false;
+								uni.switchTab({
+									url: '/pages/index',
+									fail: () => {
+										// 如果 switchTab 也失败，使用 reLaunch
+										uni.reLaunch({
+											url: '/pages/index'
+										});
+									}
+								});
+							},
+							complete: () => {
+								// 延迟重置状态，确保页面跳转完成
+								setTimeout(() => {
+									this.isNavigating = false;
+								}, 500);
+							}
+						});
+					} else {
+						// 没有上一页，直接跳转到首页
+						console.log('没有上一页，跳转到首页');
+						this.isNavigating = false;
+						uni.switchTab({
+							url: '/pages/index',
+							fail: () => {
+								uni.reLaunch({
+									url: '/pages/index'
+								});
+							}
+						});
+					}
+				} catch (error) {
+					console.error('返回操作异常:', error);
+					// 出错时重置状态并跳转到首页
+					this.isNavigating = false;
+					uni.switchTab({
+						url: '/pages/index',
+						fail: () => {
+							uni.reLaunch({
+								url: '/pages/index'
+							});
+						}
+					});
+				}
+			},
 			loadProductDetail() {
 				if (this.loading) return
 				this.loading = true
 				getProduct(this.productId)
 					.then(res => {
 					const product = res.data || {}
-					const rawPrice = (product.salePrice != null ? product.salePrice : (product.price != null ? product.price : (product.currentPrice != null ? product.currentPrice : (product.originalPrice != null ? product.originalPrice : 0))))
+					const rawPrice = (product.price != null ? product.price : (product.currentPrice != null ? product.currentPrice : (product.originalPrice != null ? product.originalPrice : 0)))
 					const priceNumber = typeof rawPrice === 'string' ? parseFloat(String(rawPrice).replace(/[^\d.]/g, '')) : Number(rawPrice) || 0
 					this.productDetail = {
 						id: product.id || product.productId || '',
 						name: product.name || product.productName || '商品名称',
 						price: priceNumber.toFixed(2),
-						sales: product.totalSales || product.sales || 0,
-						stock: product.totalStock || product.stock || 0,
+						sales: product.sales || product.totalSales || 0,
+						stock: product.stock || product.totalStock || 0,
 						description: product.description || '暂无商品描述'
 					}
 					// 处理图片（支持 images/neturl、mainImage/thumb）
@@ -105,10 +193,98 @@
 					})
 			},
 			addToCart() {
-				uni.showToast({ title: '已加入购物车', icon: 'success' })
+				// 检查用户是否已登录
+				if (!getToken()) {
+					// 未登录，保存当前操作并引导到登录页面
+					uni.setStorageSync('pendingAction', {
+						type: 'addToCart',
+						product: {
+							id: this.productDetail.id,
+							name: this.productDetail.name,
+							price: this.productDetail.price,
+							image: this.productImages[0] || '/static/logo.png'
+						},
+						fromPage: '/pages/productDetail/productDetail',
+						productId: this.productId,
+						timestamp: new Date().toISOString()
+					});
+					
+					// 显示提示信息
+					uni.showToast({
+						title: '请先登录',
+						icon: 'none',
+						duration: 2000
+					});
+					
+					// 设置登录授权标志并跳转到登录页
+					setTimeout(() => {
+						setAllowLoginAccess(true);
+						uni.navigateTo({
+							url: '/pages/login',
+							animationType: 'slide-in-bottom',
+							animationDuration: 300
+						});
+					}, 500);
+					
+					return;
+				}
+				
+				// 已登录，执行添加到购物车操作
+				uni.showToast({ 
+					title: '已加入购物车', 
+					icon: 'success',
+					duration: 1500
+				});
+				
+				// 这里可以调用实际的购物车API
+				console.log('添加到购物车:', this.productDetail);
 			},
 			buyNow() {
-				uni.showToast({ title: '跳转下单', icon: 'none' })
+				// 检查用户是否已登录
+				if (!getToken()) {
+					// 未登录，保存当前操作并引导到登录页面
+					uni.setStorageSync('pendingAction', {
+						type: 'checkout',
+						product: {
+							id: this.productDetail.id,
+							name: this.productDetail.name,
+							price: this.productDetail.price,
+							image: this.productImages[0] || '/static/logo.png'
+						},
+						fromPage: '/pages/productDetail/productDetail',
+						productId: this.productId,
+						timestamp: new Date().toISOString()
+					});
+					
+					// 显示提示信息
+					uni.showToast({
+						title: '请先登录',
+						icon: 'none',
+						duration: 2000
+					});
+					
+					// 设置登录授权标志并跳转到登录页
+					setTimeout(() => {
+						setAllowLoginAccess(true);
+						uni.navigateTo({
+							url: '/pages/login',
+							animationType: 'slide-in-bottom',
+							animationDuration: 300
+						});
+					}, 500);
+					
+					return;
+				}
+				
+				// 已登录，执行立即购买操作
+				uni.showToast({ 
+					title: '跳转下单', 
+					icon: 'none',
+					duration: 1500
+				});
+				
+				// 这里可以调用实际的订单API或跳转到订单页面
+				console.log('立即购买:', this.productDetail);
 			},
 			goHome() {
 				uni.switchTab({ url: '/pages/index' })
@@ -121,6 +297,44 @@
 </script>
 
 <style scoped>
+.product-detail-page {
+	min-height: 100vh;
+	background-color: #f5f5f5;
+}
+
+.page-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 20rpx 30rpx;
+	background: #FF6B6B;
+	color: white;
+	box-shadow: 0 2px 8px rgba(255, 107, 107, 0.2);
+	position: sticky;
+	top: 0;
+	z-index: 100;
+}
+
+.back-button {
+	width: 44rpx;
+	height: 44rpx;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition: opacity 0.3s;
+}
+
+.back-button.disabled {
+	opacity: 0.5;
+	pointer-events: none;
+}
+
+.back-icon {
+	font-size: 36rpx;
+	color: white;
+}
+
 .product-detail-container {
 	padding-bottom: 120rpx;
 }
@@ -128,11 +342,47 @@
 .image-slider {
 	width: 100%;
 	height: 600rpx;
+	position: relative;
+}
+
+.image-slider swiper {
+	width: 100%;
+	height: 100%;
 }
 
 .product-image {
 	width: 100%;
 	height: 600rpx;
+	display: block;
+}
+
+/* 轮播指示点样式 - 确保在图片底部 */
+.image-slider /deep/ .uni-swiper-dots,
+.image-slider >>> .uni-swiper-dots {
+	bottom: 20rpx !important;
+	left: 0 !important;
+	right: 0 !important;
+	display: flex !important;
+	justify-content: center !important;
+	align-items: center !important;
+	z-index: 10 !important;
+	position: absolute !important;
+}
+
+.image-slider /deep/ .uni-swiper-dot,
+.image-slider >>> .uni-swiper-dot {
+	width: 16rpx !important;
+	height: 16rpx !important;
+	border-radius: 50% !important;
+	margin: 0 8rpx !important;
+	transition: all 0.3s !important;
+}
+
+.image-slider /deep/ .uni-swiper-dot-active,
+.image-slider >>> .uni-swiper-dot-active {
+	width: 32rpx !important;
+	height: 16rpx !important;
+	border-radius: 8rpx !important;
 }
 
 .product-info {

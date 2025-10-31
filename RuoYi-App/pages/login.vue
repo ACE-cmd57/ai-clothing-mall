@@ -252,9 +252,18 @@ export default {
           duration: 2000
         })
         
-        // 延迟跳转到首页
+        // 如果有来源页面信息，优先返回来源页面，否则跳转到首页
+        const targetPage = pendingAction.fromPage || '/pages/index'
         setTimeout(() => {
-          this.$tab.reLaunch('/pages/index')
+          if (targetPage.includes('productDetail')) {
+            // 如果是商品详情页，使用 navigateTo 返回
+            uni.navigateTo({
+              url: `${targetPage}?id=${pendingAction.productId || ''}`
+            })
+          } else {
+            // 其他情况跳转到首页
+            this.$tab.reLaunch('/pages/index')
+          }
         }, 2000)
         
       } catch (error) {
@@ -271,8 +280,26 @@ export default {
      * 处理登录后的结算
      */
     async handleCheckoutAfterLogin(pendingAction) {
+      // 显示处理中提示
+      uni.showLoading({
+        title: '跳转结算...',
+        mask: true
+      })
+      
+      uni.hideLoading()
+      
       // 跳转到购物车页面进行结算
-      this.$tab.reLaunch('/pages/cart/cart')
+      setTimeout(() => {
+        uni.switchTab({
+          url: '/pages/cart/cart',
+          fail: () => {
+            // 如果 switchTab 失败，使用 reLaunch
+            uni.reLaunch({
+              url: '/pages/cart/cart'
+            })
+          }
+        })
+      }, 500)
     },
     
     /**

@@ -42,13 +42,21 @@ const request = config => {
         const code = res.data.code || 200
         const msg = errorCode[code] || res.data.msg || errorCode['default']
         if (code === 401) {
-          showConfirm('登录状态已过期，您可以继续留在该页面，或者重新登录?').then(res => {
-            if (res.confirm) {
-              store.dispatch('LogOut').then(res => {
-                uni.reLaunch({ url: '/pages/login' })
-              })
-            }
-          })
+          // 检查是否有 token，如果没有 token 说明是匿名访问失败，不应该弹出登录提示
+          const token = getToken()
+          if (token) {
+            // 有 token 但返回 401，说明 token 过期，需要重新登录
+            showConfirm('登录状态已过期，您可以继续留在该页面，或者重新登录?').then(res => {
+              if (res.confirm) {
+                store.dispatch('LogOut').then(res => {
+                  uni.reLaunch({ url: '/pages/login' })
+                })
+              }
+            })
+          } else {
+            // 没有 token，说明是匿名访问，静默失败，不弹出提示
+            console.warn('匿名访问被拒绝:', config.url)
+          }
           reject('无效的会话，或者会话已过期，请重新登录。')
         } else if (code === 500) {
           toast(msg)

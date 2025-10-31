@@ -33,11 +33,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             p.thumb,
             p.description,
             p.status,
-            min(s.sale_price) as sale_price,
-            max(s.old_price) as old_price,
-            sum(s.stock) as total_stock,
+            COALESCE(min(s.sale_price), 0) as sale_price,
+            COALESCE(max(s.old_price), 0) as old_price,
+            COALESCE(sum(s.stock), 0) as total_stock,
             0 as total_sales,
-            min(s.sale_price) as price,
+            COALESCE(min(s.sale_price), 0) as price,
             p.create_by,
             p.create_time,
             p.update_by,
@@ -45,7 +45,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             p.remark
         from mall_product p
         left join mall_product_sku s on p.product_id = s.product_id
-        group by p.product_id, p.product_name, p.category_id, p.neturl, p.thumb, p.description, p.status, p.create_by, p.create_time, p.update_by, p.update_time, p.remark
     </sql>
 
     <select id="selectAppMallProductList" parameterType="AppMallProduct" resultMap="AppMallProductResult">
@@ -58,6 +57,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="description != null  and description != ''"> and p.description = #{description}</if>
             <if test="status != null "> and p.status = #{status}</if>
         </where>
+        group by p.product_id, p.product_name, p.category_id, p.neturl, p.thumb, p.description, p.status, p.create_by, p.create_time, p.update_by, p.update_time, p.remark
     </select>
     
     <select id="selectAppMallProductByProductId" parameterType="String" resultMap="AppMallProductResult">
@@ -69,11 +69,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             p.thumb,
             p.description,
             p.status,
-            min(s.sale_price) as sale_price,
-            max(s.old_price) as old_price,
-            sum(s.stock) as total_stock,
+            COALESCE(min(s.sale_price), 0) as sale_price,
+            COALESCE(max(s.old_price), 0) as old_price,
+            COALESCE(sum(s.stock), 0) as total_stock,
             0 as total_sales,
-            min(s.sale_price) as price,
+            COALESCE(min(s.sale_price), 0) as price,
             p.create_by,
             p.create_time,
             p.update_by,

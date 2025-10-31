@@ -1,91 +1,90 @@
 <template>
-  <view class="cart-page">
-    <!-- 页面标题 -->
-    <view class="page-header">
-      <text class="page-title">购物车</text>
-      <view class="header-actions">
-        <view class="continue-shopping" @click="continueShopping">继续购物</view>
-      </view>
+  <view class="cart-container">
+    <!-- 头部 -->
+    <view class="cart-header">
+      <text class="header-title">购物车</text>
+      <text class="header-edit" @click="toggleEdit">{{ isEdit ? '完成' : '编辑' }}</text>
     </view>
 
-    <!-- 空购物车提示 -->
-    <view v-if="cartItems.length === 0" class="empty-cart">
-      <view class="empty-icon">
-        <image src="/static/images/icon/cart.svg" mode="aspectFit"></image>
-      </view>
-      <text class="empty-title">您的购物车还是空的</text>
-      <text class="empty-tip">快去挑选心仪的商品吧</text>
-      <button class="browse-btn" @click="continueShopping">去逛逛</button>
-    </view>
-
-    <!-- 购物车内容 -->
-    <view v-else class="cart-content">
-      <!-- 购物车列表 -->
-      <view class="cart-list">
-        <view class="cart-item" v-for="item in cartItems" :key="item.id">
-          <view class="item-select">
-            <view 
-              class="checkbox" 
-              :class="{ checked: item.selected }" 
-              @click="toggleSelect(item)"
-            >
-              <text v-if="item.selected" class="checkbox-icon">✓</text>
+    <!-- 购物车列表 -->
+    <view class="cart-content" v-if="cartList.length > 0">
+      <scroll-view scroll-y class="cart-scroll">
+        <view class="cart-item" v-for="item in cartList" :key="item.cartId">
+          <!-- 选择框 -->
+          <view class="item-check" @click="toggleSelect(item)">
+            <view class="checkbox" :class="{ checked: item.checked }">
+              <text class="icon" v-if="item.checked">✓</text>
             </view>
           </view>
+
+          <!-- 商品图片 -->
           <view class="item-image">
-            <image :src="item.image" :alt="item.name" mode="aspectFill"></image>
+            <image :src="item.appProduct && item.appProduct.neturl ? item.appProduct.neturl : '/static/logo.png'" mode="aspectFill"></image>
           </view>
+
+          <!-- 商品信息 -->
           <view class="item-info">
-            <text class="item-name">{{ item.name }}</text>
-            <text class="item-spec">规格: {{ item.spec }}</text>
-            <text class="item-price">¥{{ item.price }}</text>
-          </view>
-          <view class="item-actions">
-            <view class="quantity-control">
-              <view 
-                class="qty-btn" 
-                :class="{ disabled: item.quantity <= 1 }"
-                @click="decreaseQuantity(item)"
-              >-</view>
-              <text class="quantity">{{ item.quantity }}</text>
-              <view 
-                class="qty-btn" 
-                @click="increaseQuantity(item)"
-              >+</view>
+            <view class="info-name">{{ item.appProduct ? item.appProduct.productName : '商品名称' }}</view>
+            <view class="info-sku" v-if="item.appProductSku">
+              {{ item.appProductSku.color || '' }}{{ item.appProductSku.color && item.appProductSku.size ? ',' : '' }}{{ item.appProductSku.size || '' }}{{ (item.appProductSku.color || item.appProductSku.size) && item.appProduct && item.appProduct.description ? ',' : '' }}{{ item.appProduct ? item.appProduct.description : '' }}
             </view>
-            <view class="delete-btn" @click="removeItem(item.id)">
-              <text>删除</text>
+            <view class="info-sku" v-else>
+              {{ item.appProduct && item.appProduct.description ? item.appProduct.description : '暂无规格' }}
+            </view>
+            <view class="info-bottom">
+              <view class="price-box">
+                <text class="price-symbol">¥</text>
+                <text class="price-value">{{ item.price }}</text>
+              </view>
+              <!-- 数量控制 -->
+              <view class="count-control" v-if="!isEdit">
+                <view class="count-btn" @click="decreaseCount(item)" :class="{ disabled: item.count <= 1 }">
+                  <text>-</text>
+                </view>
+                <input class="count-input" type="number" v-model="item.count" @blur="updateCount(item)" />
+                <view class="count-btn" @click="increaseCount(item)">
+                  <text>+</text>
+                </view>
+              </view>
             </view>
           </view>
+
+          <!-- 删除按钮(编辑模式) -->
+          <view class="item-delete" v-if="isEdit" @click="deleteItem(item)">
+            <text>删除</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 空购物车 -->
+    <view class="cart-empty" v-else>
+      <image src="/static/logo.png" mode="aspectFit" class="empty-image"></image>
+      <text class="empty-text">购物车空空如也</text>
+      <view class="empty-btn" @click="goShopping">
+        <text>去逛逛</text>
+      </view>
+    </view>
+
+    <!-- 底部结算栏 -->
+    <view class="cart-footer" v-if="cartList.length > 0">
+      <view class="footer-left">
+        <view class="all-check" @click="toggleSelectAll">
+          <view class="checkbox" :class="{ checked: isAllChecked }">
+            <text class="icon" v-if="isAllChecked">✓</text>
+          </view>
+          <text class="all-text">全选</text>
+        </view>
+        <view class="total-info" v-if="!isEdit">
+          <text class="total-label">合计：</text>
+          <text class="total-symbol">¥</text>
+          <text class="total-price">{{ totalAmount }}</text>
         </view>
       </view>
-
-      <!-- 结算栏 -->
-      <view class="cart-footer">
-        <view class="select-all">
-          <view 
-            class="checkbox" 
-            :class="{ checked: selectAll }" 
-            @click="toggleSelectAll"
-          >
-            <text v-if="selectAll" class="checkbox-icon">✓</text>
-          </view>
-          <text class="select-all-text">全选</text>
-        </view>
-        <view class="total-info">
-          <view class="total-price">
-            合计: <text class="price">¥{{ totalPrice }}</text>
-          </view>
-          <view class="total-count">
-            已选 {{ selectedCount }} 件商品
-          </view>
-        </view>
-        <view class="checkout-btn">
-          <button 
-            class="checkout-button" 
-            :disabled="selectedCount === 0"
-            @click="submitOrder"
-          >提交订单</button>
+      <view class="footer-right">
+        <view class="settle-btn" @click="handleSettle" :class="{ disabled: checkedCount === 0 }">
+          <text v-if="!isEdit">结算({{ checkedCount }})</text>
+          <text v-else>删除({{ checkedCount }})</text>
         </view>
       </view>
     </view>
@@ -93,607 +92,489 @@
 </template>
 
 <script>
-import { getToken } from '@/utils/auth'
+import { listCart, updateCart, delCart } from '@/api/app/cart'
 
 export default {
   name: 'Cart',
-  onLoad() {
-    // 核心功能 - 购物车需要登录验证
-    if (!getToken()) {
-      uni.showToast({
-        title: '请先登录',
-        icon: 'none',
-        duration: 2000
-      })
-      setTimeout(() => {
-        uni.navigateTo({
-          url: '/pages/login'
-        })
-      }, 2000)
-    }
-  },
   data() {
     return {
-      cartItems: [
-        {
-          id: 1,
-          name: '简约纯棉T恤',
-          price: 89.9,
-          quantity: 1,
-          image: '/static/images/products/product2.svg',
-          spec: '白色/L',
-          selected: true
-        },
-        {
-          id: 2,
-          name: '休闲牛仔裤',
-          price: 159.9,
-          quantity: 1,
-          image: '/static/images/products/product3.svg',
-          spec: '蓝色/32',
-          selected: true
-        },
-        {
-          id: 3,
-          name: '时尚连帽卫衣',
-          price: 129.9,
-          quantity: 2,
-          image: '/static/images/products/product1.svg',
-          spec: '灰色/M',
-          selected: false
-        }
-      ],
-      selectAll: false,
-      totalPrice: 0,
-      selectedCount: 0
+      cartList: [],
+      isEdit: false,
+      loading: false,
+      queryParams: {
+        pageNum: 1,
+        pageSize: 100
+      }
     }
   },
-  created() {
-    this.updateTotalPrice();
+  computed: {
+    // 是否全选
+    isAllChecked() {
+      return this.cartList.length > 0 && this.cartList.every(item => item.checked)
+    },
+    // 已选中数量
+    checkedCount() {
+      return this.cartList.filter(item => item.checked).length
+    },
+    // 总金额
+    totalAmount() {
+      return this.cartList
+        .filter(item => item.checked)
+        .reduce((sum, item) => {
+          return sum + parseFloat(item.price) * parseInt(item.count)
+        }, 0)
+        .toFixed(2)
+    }
+  },
+  onShow() {
+    this.getCartList()
   },
   methods: {
-    increaseQuantity(item) {
-      item.quantity++;
-      this.updateTotalPrice();
-      uni.showToast({
-        title: '数量已增加',
-        icon: 'success',
-        duration: 1500
-      });
+    // 获取购物车列表
+    getCartList() {
+      this.loading = true
+      listCart(this.queryParams).then(response => {
+        // 为每个商品添加选中状态
+        this.cartList = (response.rows || []).map(item => ({
+          ...item,
+          checked: false,
+          // 计算金额
+          amount: (parseFloat(item.price) * parseInt(item.count)).toFixed(2)
+        }))
+        this.loading = false
+      }).catch(() => {
+        this.loading = false
+      })
     },
-    
-    decreaseQuantity(item) {
-      if (item.quantity > 1) {
-        item.quantity--;
-        this.updateTotalPrice();
-        uni.showToast({
-          title: '数量已减少',
-          icon: 'success',
-          duration: 1500
-        });
+
+    // 切换编辑模式
+    toggleEdit() {
+      this.isEdit = !this.isEdit
+      // 退出编辑模式时取消所有选中
+      if (!this.isEdit) {
+        this.cartList.forEach(item => {
+          item.checked = false
+        })
       }
     },
-    
-    removeItem(id) {
+
+    // 切换单个商品选中状态
+    toggleSelect(item) {
+      item.checked = !item.checked
+      this.$forceUpdate()
+    },
+
+    // 全选/取消全选
+    toggleSelectAll() {
+      const checked = !this.isAllChecked
+      this.cartList.forEach(item => {
+        item.checked = checked
+      })
+      this.$forceUpdate()
+    },
+
+    // 减少数量
+    decreaseCount(item) {
+      if (item.count <= 1) {
+        return
+      }
+      item.count--
+      item.amount = (parseFloat(item.price) * parseInt(item.count)).toFixed(2)
+      this.updateCartItem(item)
+    },
+
+    // 增加数量
+    increaseCount(item) {
+      item.count++
+      item.amount = (parseFloat(item.price) * parseInt(item.count)).toFixed(2)
+      this.updateCartItem(item)
+    },
+
+    // 更新数量
+    updateCount(item) {
+      let count = parseInt(item.count)
+      if (isNaN(count) || count < 1) {
+        count = 1
+      }
+      item.count = count
+      item.amount = (parseFloat(item.price) * parseInt(item.count)).toFixed(2)
+      this.$forceUpdate()
+      this.updateCartItem(item)
+    },
+
+    // 更新购物车项
+    updateCartItem(item) {
+      const data = {
+        cartId: item.cartId,
+        count: item.count,
+        amount: item.amount
+      }
+      updateCart(data).then(() => {
+        // 更新成功
+      }).catch(() => {
+        uni.showToast({
+          title: '更新失败',
+          icon: 'none'
+        })
+        // 失败后重新加载
+        this.getCartList()
+      })
+    },
+
+    // 删除单个商品
+    deleteItem(item) {
       uni.showModal({
         title: '提示',
-        content: '确定要删除这个商品吗?',
+        content: '确定要删除该商品吗?',
         success: (res) => {
           if (res.confirm) {
-            this.cartItems = this.cartItems.filter(item => item.id !== id);
-            this.updateTotalPrice();
-            uni.showToast({
-              title: '删除成功',
-              icon: 'success',
-              duration: 1500
-            });
+            this.deleteCartItems([item.cartId])
           }
         }
-      });
+      })
     },
-    
-    toggleSelect(item) {
-      item.selected = !item.selected;
-      this.updateTotalPrice();
+
+    // 删除购物车项
+    deleteCartItems(cartIds) {
+      const promises = cartIds.map(id => delCart(id))
+      Promise.all(promises).then(() => {
+        uni.showToast({
+          title: '删除成功',
+          icon: 'success'
+        })
+        this.getCartList()
+      }).catch(() => {
+        uni.showToast({
+          title: '删除失败',
+          icon: 'none'
+        })
+      })
     },
-    
-    continueShopping() {
-      uni.switchTab({
-        url: '/pages/index/index'
-      });
-    },
-    
-    updateTotalPrice() {
-      let total = 0;
-      let count = 0;
-      
-      this.cartItems.forEach(item => {
-        if (item.selected) {
-          total += item.price * item.quantity;
-          count += item.quantity;
-        }
-      });
-      
-      this.totalPrice = total.toFixed(2);
-      this.selectedCount = count;
-      this.selectAll = this.cartItems.length > 0 && this.cartItems.every(item => item.selected);
-    },
-    
-    toggleSelectAll() {
-      this.cartItems.forEach(item => {
-        item.selected = this.selectAll;
-      });
-      this.updateTotalPrice();
-    },
-    
-    submitOrder() {
-      const selectedItems = this.cartItems.filter(item => item.selected);
-      const orderData = {
-        items: selectedItems,
-        totalPrice: this.totalPrice,
-        totalCount: this.selectedCount
-      };
-      
-      // 在实际项目中，这里会保存订单数据到全局状态或本地存储
-      try {
-        uni.setStorageSync('orderData', JSON.stringify(orderData));
-      } catch (e) {
-        console.error('保存订单数据失败', e);
+
+    // 结算或批量删除
+    handleSettle() {
+      const checkedItems = this.cartList.filter(item => item.checked)
+      if (checkedItems.length === 0) {
+        uni.showToast({
+          title: this.isEdit ? '请选择要删除的商品' : '请选择要结算的商品',
+          icon: 'none'
+        })
+        return
       }
-      
-      uni.navigateTo({
-        url: '/pages/order/confirm'
-      });
+
+      if (this.isEdit) {
+        // 批量删除
+        uni.showModal({
+          title: '提示',
+          content: `确定要删除选中的${checkedItems.length}件商品吗?`,
+          success: (res) => {
+            if (res.confirm) {
+              const cartIds = checkedItems.map(item => item.cartId)
+              this.deleteCartItems(cartIds)
+            }
+          }
+        })
+      } else {
+        // 去结算
+        const cartIds = checkedItems.map(item => item.cartId).join(',')
+        uni.navigateTo({
+          url: `/pages/order/confirm?cartIds=${cartIds}`
+        })
+      }
+    },
+
+    // 去逛逛
+    goShopping() {
+      uni.switchTab({
+        url: '/pages/index'
+      })
     }
   }
 }
 </script>
 
 <style scoped>
-/* 设计变量 - 统一设计系统 */
-  :root {
-    --brand-primary: #ff6600; /* 主色调 - 橙色更适合购物场景 */
-    --brand-secondary: #ff9800; /* 辅助色 - 橙色用于重要操作 */
-    --brand-success: #4caf50; /* 成功色 */
-    --brand-warning: #ff5722; /* 警告色 */
-    --brand-text-primary: #333333; /* 主要文字色 */
-    --brand-text-secondary: #666666; /* 次要文字色 */
-    --brand-text-light: #999999; /* 浅色文字 */
-    --brand-border: #e0e0e0; /* 边框色 */
-    --brand-bg-light: #f8f9fa; /* 浅背景 */
-    --brand-bg-white: #ffffff; /* 白色背景 */
-    --brand-shadow-light: 0 2px 12px 0 rgba(0, 0, 0, 0.1); /* 轻阴影 */
-    --brand-shadow-medium: 0 4px 20px 0 rgba(0, 0, 0, 0.15); /* 中等阴影 */
-    --brand-radius: 8px; /* 圆角大小 */
-    --brand-transition: all 0.3s ease; /* 过渡动画 */
-  }
-
-.cart-page {
-  padding: 20px;
-  background-color: #f5f5f5;
+.cart-container {
   min-height: 100vh;
-  max-width: 1200px;
-  margin: 0 auto;
+  background-color: #f5f5f5;
+  display: flex;
+  flex-direction: column;
 }
 
-/* 页面标题区域优化 */
-.page-header {
+/* 头部 */
+.cart-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 44px;
+  background-color: #fff;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
-  padding: 16px 24px;
-  background: var(--bg-white);
-  border-radius: var(--border-radius);
-  box-shadow: var(--shadow-light);
+  padding: 0 15px;
+  border-bottom: 1px solid #e5e5e5;
+  z-index: 100;
 }
 
-.page-title {
-    font-size: 36rpx;
-    color: var(--text-primary);
-    font-weight: 700;
-  }
-
-.continue-shopping {
-  color: var(--brand-primary);
-  font-weight: 500;
-  font-size: 28rpx;
+.header-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: #333;
 }
 
-/* 空购物车状态美化 */
-.empty-cart {
-    text-align: center;
-    padding: 160rpx 40rpx;
-    background-color: var(--bg-white);
-    border-radius: var(--border-radius);
-    box-shadow: var(--shadow-light);
-  }
-
-.empty-icon {
-    width: 160rpx;
-    height: 160rpx;
-    margin: 0 auto 48rpx;
-  }
-
-.empty-icon image {
-  width: 100%;
-  height: 100%;
-  opacity: 0.5;
+.header-edit {
+  font-size: 14px;
+  color: #666;
 }
 
-.empty-title {
-    color: var(--text-secondary);
-    margin-bottom: 24rpx;
-    font-size: 32rpx;
-    display: block;
-  }
-
-.empty-tip {
-    font-size: 28rpx;
-    color: var(--text-light);
-    margin-bottom: 64rpx;
-    display: block;
-  }
-
-.browse-btn {
-    padding: 24rpx 72rpx;
-    font-size: 32rpx;
-    border-radius: 48rpx;
-    background: var(--brand-primary);
-    border: none;
-    transition: var(--transition);
-  }
-
-.browse-btn:active {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-medium);
-}
-
-/* 购物车内容区域美化 */
+/* 内容区 */
 .cart-content {
-  background-color: var(--bg-white);
-  border-radius: var(--border-radius);
-  overflow: hidden;
-  box-shadow: var(--shadow-light);
-  padding-bottom: 300rpx;
+  flex: 1;
+  margin-top: 44px;
+  margin-bottom: 50px;
 }
 
-/* 购物车项动画效果 */
-.cart-item {
-  transition: var(--transition);
+.cart-scroll {
+  height: 100%;
 }
 
+/* 购物车项 */
 .cart-item {
+  background-color: #fff;
+  margin: 10px;
+  border-radius: 8px;
+  padding: 12px;
   display: flex;
-  padding: 24rpx;
-  border-bottom: 1px solid var(--border-color);
   align-items: center;
-  transition: var(--transition);
   position: relative;
 }
 
-.cart-item:active {
-  background-color: rgba(103, 58, 183, 0.02);
-  transform: translateY(-1px);
-}
-
-.cart-item:last-child {
-  border-bottom: none;
-}
-
-.item-select {
-  width: 60rpx;
-  display: flex;
-  justify-content: center;
-  margin-right: 12px;
-  align-items: center;
+.item-check {
+  margin-right: 10px;
 }
 
 .checkbox {
-  width: 32rpx;
-  height: 32rpx;
-  border: 1px solid var(--border-color);
+  width: 20px;
+  height: 20px;
+  border: 1px solid #ddd;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: var(--transition);
 }
 
 .checkbox.checked {
-  background-color: var(--primary-color);
-  border-color: var(--primary-color);
+  background-color: #ff4444;
+  border-color: #ff4444;
 }
 
-.checkbox-icon {
-  color: white;
-  font-size: 20rpx;
+.checkbox .icon {
+  color: #fff;
+  font-size: 14px;
   font-weight: bold;
 }
 
 .item-image {
-    width: 160rpx;
-    height: 160rpx;
-    margin-right: 24rpx;
-    border-radius: var(--border-radius);
-    overflow: hidden;
-    flex-shrink: 0;
-    background: var(--bg-light);
-    border: 1px solid var(--border-color);
-  }
-  
-  .item-image image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: var(--transition);
-  }
+  width: 80px;
+  height: 80px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-right: 12px;
+}
+
+.item-image image {
+  width: 100%;
+  height: 100%;
+}
 
 .item-info {
   flex: 1;
-  min-width: 0;
-  margin-right: 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 80px;
 }
 
-.item-name {
-    margin: 0 0 8rpx 0;
-    font-size: 28rpx;
-    color: var(--text-primary);
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  
-  .item-spec {
-    margin: 0 0 12rpx 0;
-    font-size: 24rpx;
-    color: var(--text-light);
-  }
-  
-  .item-price {
-    font-size: 32rpx;
-    color: var(--brand-warning);
-    font-weight: 700;
-  }
-
-.item-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 12rpx;
-  }
-
-.quantity-control {
-  display: flex;
-  align-items: center;
-  border: 1px solid var(--border-color);
-  border-radius: 20px;
+.info-name {
+  font-size: 14px;
+  color: #333;
+  line-height: 20px;
   overflow: hidden;
-  background: var(--bg-light);
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
-.qty-btn {
-  width: 56rpx;
-  height: 56rpx;
-  padding: 0;
+.info-sku {
+  font-size: 12px;
+  color: #999;
+  margin-top: 4px;
+}
+
+.info-bottom {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.price-box {
+  display: flex;
+  align-items: baseline;
+}
+
+.price-symbol {
+  font-size: 12px;
+  color: #ff4444;
+}
+
+.price-value {
+  font-size: 18px;
+  font-weight: bold;
+  color: #ff4444;
+}
+
+/* 数量控制 */
+.count-control {
+  display: flex;
+  align-items: center;
+  border: 1px solid #e5e5e5;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.count-btn {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  align-items: center;
-  border: none;
-  background: transparent;
-  transition: var(--transition);
+  background-color: #f5f5f5;
+  color: #333;
+  font-size: 16px;
 }
 
-.qty-btn:active {
-  background: var(--brand-primary);
-  color: white;
+.count-btn.disabled {
+  color: #ccc;
 }
 
-.quantity {
-  margin: 0 20rpx;
-  min-width: 40rpx;
+.count-input {
+  width: 40px;
+  height: 28px;
   text-align: center;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-size: 14px;
+  border-left: 1px solid #e5e5e5;
+  border-right: 1px solid #e5e5e5;
 }
 
-.delete-btn {
-  padding: 8rpx 16rpx;
-  background: transparent;
-  color: var(--text-light);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius);
-  font-size: 24rpx;
-  transition: var(--transition);
+.item-delete {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 6px 12px;
+  background-color: #ff4444;
+  color: #fff;
+  font-size: 12px;
+  border-radius: 4px;
+}
+
+/* 空购物车 */
+.cart-empty {
+  flex: 1;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 4rpx;
+  justify-content: center;
+  padding: 40px 0;
 }
 
-.delete-btn:active {
-  background: var(--bg-light);
-  color: var(--brand-warning);
-  border-color: var(--warning-color);
+.empty-image {
+  width: 200px;
+  height: 200px;
+  margin-bottom: 20px;
 }
 
-/* 结算栏美化 */
+.empty-text {
+  font-size: 14px;
+  color: #999;
+  margin-bottom: 30px;
+}
+
+.empty-btn {
+  padding: 10px 40px;
+  background-color: #ff4444;
+  color: #fff;
+  border-radius: 20px;
+  font-size: 14px;
+}
+
+/* 底部结算栏 */
 .cart-footer {
+  position: fixed;
+  bottom: 50px;
+  left: 0;
+  right: 0;
+  height: 50px;
+  background-color: #fff;
+  border-top: 1px solid #e5e5e5;
   display: flex;
   align-items: center;
-  padding: 20px 24px;
-  background-color: var(--bg-white);
-  position: sticky;
-  bottom: 0;
-  border-top: 1px solid var(--border-color);
-  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.05);
-  gap: 16px;
+  justify-content: space-between;
+  padding: 0 15px;
+  z-index: 100;
 }
 
-.select-all {
-  flex-shrink: 0;
+.footer-left {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.all-check {
+  display: flex;
+  align-items: center;
+  margin-right: 15px;
+}
+
+.all-text {
+  font-size: 14px;
+  color: #333;
+  margin-left: 6px;
 }
 
 .total-info {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  margin-right: auto;
-  gap: 8rpx;
+  align-items: baseline;
+}
+
+.total-label {
+  font-size: 12px;
+  color: #666;
+}
+
+.total-symbol {
+  font-size: 12px;
+  color: #ff4444;
+  margin-left: 4px;
 }
 
 .total-price {
-    font-size: 36rpx;
-    font-weight: 700;
-    color: var(--warning-color);
-  }
-
-  .total-count {
-    font-size: 26rpx;
-    color: var(--text-light);
-  }
-
-.checkout-button {
-  padding: 16rpx 28rpx;
-  font-size: 28rpx;
-  font-weight: 600;
-  border-radius: 24px;
-  background: var(--brand-primary);
-  border: none;
-  transition: var(--transition);
-  min-width: 140rpx;
+  font-size: 20px;
+  font-weight: bold;
+  color: #ff4444;
 }
 
-.checkout-button:active {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-medium);
-  background: var(--primary-color);
+.settle-btn {
+  padding: 8px 24px;
+  background-color: #ff4444;
+  color: #fff;
+  border-radius: 20px;
+  font-size: 14px;
 }
 
-.checkout-button:disabled {
-  background-color: #cccccc;
-  transform: none;
-  box-shadow: none;
-}
-
-/* 响应式设计优化 */
-@media (max-width: 768px) {
-  .cart-page {
-    padding: 24rpx;
-  }
-  
-  .page-header {
-    flex-direction: column;
-    gap: 24rpx;
-    align-items: flex-start;
-    padding: 32rpx;
-  }
-  
-  .cart-item {
-    flex-wrap: wrap;
-    padding: 32rpx;
-    gap: 24rpx;
-  }
-  
-  .item-select {
-    order: 1;
-    margin-right: 0;
-  }
-  
-  .item-image {
-    order: 2;
-    width: 160rpx;
-    height: 160rpx;
-    margin-right: 24rpx;
-  }
-  
-  .item-info {
-    order: 3;
-    flex: 1;
-    min-width: calc(100% - 264rpx);
-    margin-right: 0;
-  }
-  
-  .item-actions {
-    order: 4;
-    flex-direction: row;
-    width: 100%;
-    justify-content: space-between;
-    margin-top: 24rpx;
-  }
-  
-  .cart-footer {
-    flex-wrap: wrap;
-    padding: 32rpx;
-    gap: 24rpx;
-  }
-  
-  .select-all {
-    order: 1;
-  }
-  
-  .total-info {
-    order: 3;
-    width: 100%;
-    align-items: center;
-    margin: 16rpx 0;
-  }
-  
-  .checkout-btn {
-    order: 2;
-    flex: 1;
-    text-align: right;
-  }
-  
-  .checkout-button {
-    width: 100%;
-    min-width: auto;
-  }
-}
-
-/* 小屏幕手机优化 */
-@media (max-width: 480px) {
-  .page-header h2 {
-    font-size: 36rpx;
-  }
-  
-  .empty-cart {
-    padding: 120rpx 32rpx;
-  }
-  
-  .cart-item {
-    padding: 24rpx;
-  }
-  
-  .item-image {
-    width: 140rpx;
-    height: 140rpx;
-  }
-  
-  .item-name {
-    font-size: 28rpx;
-  }
-  
-  .item-price {
-    font-size: 32rpx;
-  }
-  
-  .qty-btn {
-    width: 56rpx;
-    height: 56rpx;
-  }
-  
-  .quantity {
-    margin: 0 16rpx;
-  }
-  
-  .delete-btn {
-    font-size: 26rpx;
-  }
-  
-  .checkout-button {
-    padding: 20rpx 40rpx;
-    font-size: 28rpx;
-  }
+.settle-btn.disabled {
+  background-color: #ffcccc;
 }
 </style>

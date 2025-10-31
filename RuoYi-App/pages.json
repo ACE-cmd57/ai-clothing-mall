@@ -3,7 +3,7 @@
     {
       "path": "pages/index",
       "style": {
-        "navigationBarTitleText": "若依移动端框架",
+        "navigationBarTitleText": "首页",
         "navigationStyle": "custom"
       }
     },

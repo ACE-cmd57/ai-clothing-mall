@@ -43,7 +43,7 @@
       <view class="form-item" @click="editField('phonenumber', user.phonenumber)">
         <view class="item-left">
           <view class="item-icon bg-green">
-            <view class="iconfont icon-phone"></view>
+            <image src="/static/phone.png" class="icon-img" mode="aspectFit"></image>
           </view>
           <text class="item-label">手机号</text>
         </view>
@@ -56,7 +56,7 @@
       <view class="form-item" @click="editField('email', user.email)">
         <view class="item-left">
           <view class="item-icon bg-orange">
-            <view class="iconfont icon-mail"></view>
+            <image src="/static/email.png" class="icon-img" mode="aspectFit"></image>
           </view>
           <text class="item-label">邮箱</text>
         </view>
@@ -69,7 +69,7 @@
       <view class="form-item" @click="showSexPicker">
         <view class="item-left">
           <view class="item-icon bg-purple">
-            <view class="iconfont icon-gender"></view>
+            <image src="/static/sex.png" class="icon-img" mode="aspectFit"></image>
           </view>
           <text class="item-label">性别</text>
         </view>
@@ -477,6 +477,11 @@ page {
   .iconfont {
     font-size: 20px;
     color: #fff;
+  }
+  
+  .icon-img {
+    width: 20px;
+    height: 20px;
   }
 }
 

@@ -59,7 +59,7 @@
 	import { getProduct } from '@/api/app/product'
 	import { getToken } from '@/utils/auth'
 	import { setAllowLoginAccess } from '@/permission'
-	
+	import { listCart, addCart, updateCart, delCart } from '@/api/app/cart'
 	export default {
 		data() {
 			return {
@@ -230,14 +230,57 @@
 				}
 				
 				// 已登录，执行添加到购物车操作
-				uni.showToast({ 
-					title: '已加入购物车', 
-					icon: 'success',
-					duration: 1500
+				uni.showLoading({
+					title: '添加中...',
+					mask: true
 				});
 				
-				// 这里可以调用实际的购物车API
-				console.log('添加到购物车:', this.productDetail);
+				// 构造购物车数据(匹配后端 AppMallCart 实体)
+				const price = parseFloat(this.productDetail.price) || 0;
+				const count = 1; // 默认数量为1
+				const cartData = {
+					productId: this.productDetail.id,
+					skuId: null, // 如果没有SKU可以为null
+					count: count,
+					price: price,
+					amount: price * count
+				};
+				
+				// 调用添加购物车API
+				addCart(cartData).then(res => {
+					uni.hideLoading();
+					if (res.code === 200) {
+						uni.showToast({ 
+							title: '已加入购物车', 
+							icon: 'success',
+							duration: 1500
+						});
+						console.log('添加到购物车成功:', cartData);
+					} else {
+						uni.showToast({
+							title: res.msg || '加入购物车失败',
+							icon: 'none',
+							duration: 2000
+						});
+					}
+				}).catch(err => {
+					uni.hideLoading();
+					console.error('添加购物车失败:', err);
+					
+					// 根据错误类型显示不同提示
+					let errorMsg = '加入购物车失败';
+					if (err.code === 401 || err.code === 403) {
+						errorMsg = '登录已过期,请重新登录';
+					} else if (err.msg) {
+						errorMsg = err.msg;
+					}
+					
+					uni.showToast({
+						title: errorMsg,
+						icon: 'none',
+						duration: 2000
+					});
+				});
 			},
 			buyNow() {
 				// 检查用户是否已登录

@@ -7,7 +7,7 @@
           <view v-if="!avatar" class="cu-avatar xl round bg-white" @click="handleToLogin">
             <view class="iconfont icon-people text-gray icon"></view>
           </view>
-          <image v-if="avatar" @click="handleToAvatar" :src="avatar" class="cu-avatar xl round" mode="widthFix">
+          <image v-if="avatar" @click="handleToInfo" :src="avatar" class="cu-avatar xl round" mode="widthFix">
           </image>
           <view v-if="!name" @click="handleToLogin" class="login-tip">
             点击登录

@@ -53,10 +53,12 @@
           >
             <view class="subcategory-image-container">
               <image 
-                :src="subcategory.image || ''" 
+                :src="subcategory.image || '/static/logo.png'" 
                 class="subcategory-image"
                 @error="handleImageError($event, subcategory)"
+                @load="handleImageLoad($event, subcategory)"
                 mode="aspectFill"
+                lazy-load
               ></image>
             </view>
             <text class="subcategory-name">{{ subcategory.name }}</text>
@@ -86,6 +88,7 @@
 <script>
 import MaterialBackButton from '@/components/MaterialBackButton.vue'
 import { listCategory } from '@/api/app/category'
+import config from '@/config'
 
 export default {
   components: {
@@ -125,37 +128,183 @@ export default {
       this.loading = true;
       listCategory().then(response => {
         const cats = response.data || response.rows || [];
-        // 统一规范字段
-        const normalized = cats.map(item => ({
-          id: item.categoryId || item.id,
-          name: item.categoryName || item.name,
-          parentId: item.parentId || item.parent_id || item.pid || null,
-          subcategories: item.subcategories || item.children || []
-        }));
+        // 统一规范字段，包含图片URL
+        const normalized = cats.map(item => {
+          // 调试：打印原始数据
+          // console.log('分类原始数据:', item);
+          
+          /**
+           * 图片路径处理说明：
+           * 
+           * 1. 后端上传路径配置（application.yml）：
+           *    ruoyi.profile: D:/ruoyi/uploadPath
+           * 
+           * 2. 后端静态资源配置（ResourcesConfig.java）：
+           *    - 访问URL前缀：/profile/**
+           *    - 实际存储路径：file:D:/ruoyi/uploadPath/
+           *    示例：访问 /profile/upload/category/image.jpg 
+           *         实际文件：D:/ruoyi/uploadPath/upload/category/image.jpg
+           * 
+           * 3. 图片上传接口：
+           *    - 单个上传：POST /common/upload
+           *    - 多个上传：POST /common/uploads
+           *    - 返回的fileName格式：/profile/upload/yyyyMMdd/文件名.扩展名
+           * 
+           * 4. 图片访问方式：
+           *    - 完整URL：http://localhost:8080/profile/upload/category/image.jpg
+           *    - 相对路径：/profile/upload/category/image.jpg
+           *    - 静态资源：/static/images/category/image.jpg（前端静态资源目录）
+           * 
+           * 5. 数据库存储格式：
+           *    - 推荐：/profile/upload/category/image.jpg（通过上传接口获取）
+           *    - 或者：/static/images/category/image.jpg（前端静态资源）
+           */
+          
+          // 处理图片URL：如果是相对路径且以/static开头，确保路径正确
+          let imageUrl = item.categoryImageUrl || item.image || item.imageUrl || null;
+          if (imageUrl) {
+            /**
+             * 图片路径处理逻辑（按优先级）：
+             * 1. http:// 或 https:// 开头的完整URL - 直接使用（支持外部图片、CDN等）
+             * 2. /profile/ 路径 - 后端上传的文件，需要拼接baseUrl
+             * 3. /static/ 路径 - 前端静态资源，uni-app自动处理
+             * 4. 相对路径 - 添加/前缀
+             */
+            // 1. 如果是完整URL（http:// 或 https://），直接使用，支持外部图片服务器
+            if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+              // 保持原样，直接使用完整URL（支持CDN、外部图片等）
+              // 示例：https://cdn.example.com/images/category.jpg
+            } 
+            // 2. /profile/ 路径（后端上传的文件，映射到服务器文件系统）
+            // 示例：/profile/upload/20250101/image.jpg
+            // 前端需要拼接baseUrl才能访问：http://localhost:8080/profile/upload/...
+            else if (imageUrl.startsWith('/profile/')) {
+              // 在uni-app中，/profile/路径需要拼接baseUrl才能访问后端服务器上的文件
+              // 因为这是后端服务器的资源路径，不是前端静态资源
+              const baseUrl = config.baseUrl || 'http://localhost:8080';
+              imageUrl = baseUrl + imageUrl; // 拼接完整URL
+            }
+            // 3. /static/ 路径（前端静态资源目录，uni-app会自动处理）
+            // 示例：/static/images/category/image.jpg
+            else if (imageUrl.startsWith('/static/')) {
+              // 保持原样，uni-app会自动映射到项目根目录的static文件夹
+            }
+            // 4. 相对路径（不以/开头），添加/前缀
+            // 示例：static/images/category/image.jpg -> /static/images/category/image.jpg
+            else if (!imageUrl.startsWith('/')) {
+              imageUrl = '/' + imageUrl;
+            }
+            // 5. 其他以/开头的路径，保持原样
+          }
+          return {
+            id: item.categoryId || item.id,
+            name: item.categoryName || item.name,
+            parentId: item.parentId || item.parent_id || item.pid || null,
+            image: imageUrl,
+            subcategories: item.subcategories || item.children || []
+          };
+        });
         // 若后端未返回树结构，则基于 parentId 组装二级分类
         const hasProvidedTree = normalized.some(c => c.subcategories && c.subcategories.length > 0);
         if (hasProvidedTree) {
-          this.categoryList = normalized.map(({ id, name, subcategories }) => ({ id, name, subcategories }));
+          this.categoryList = normalized.map(({ id, name, image, subcategories }) => {
+            // 处理子分类的图片URL
+            const processedSubcategories = subcategories.map(sub => {
+              let subImage = sub.categoryImageUrl || sub.image || sub.imageUrl || null;
+              if (subImage) {
+                if (subImage.startsWith('http://') || subImage.startsWith('https://')) {
+                  // 完整URL，保持原样
+                } else if (subImage.startsWith('/profile/')) {
+                  // /profile/路径需要拼接baseUrl
+                  const baseUrl = config.baseUrl || 'http://localhost:8080';
+                  subImage = baseUrl + subImage;
+                } else if (subImage.startsWith('/static/')) {
+                  // /static/路径，保持原样
+                } else if (!subImage.startsWith('/')) {
+                  subImage = '/' + subImage;
+                }
+              }
+              return {
+                ...sub,
+                image: subImage
+              };
+            });
+            return { 
+              id, 
+              name, 
+              image,
+              subcategories: processedSubcategories
+            };
+          });
         } else {
+          // 基于 parentId 组装树形结构
           const idToNode = {};
-          normalized.forEach(c => { idToNode[c.id] = { id: c.id, name: c.name, subcategories: [] }; });
+          // 第一遍：创建所有节点，包含图片信息
+          normalized.forEach(c => {
+            // 处理图片URL：确保路径格式正确
+            let imageUrl = c.image;
+            if (imageUrl) {
+              // 去除前后空格
+              imageUrl = imageUrl.trim();
+              // 处理不同类型的路径
+              if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+                // 完整URL，保持原样
+              } else if (imageUrl.startsWith('/profile/')) {
+                // /profile/路径需要拼接baseUrl
+                const baseUrl = config.baseUrl || 'http://localhost:8080';
+                imageUrl = baseUrl + imageUrl;
+              } else if (!imageUrl.startsWith('/')) {
+                // 如果不是以/开头，添加/
+                imageUrl = '/' + imageUrl;
+              }
+            }
+            // 创建节点对象，确保包含所有必要的字段
+            idToNode[c.id] = { 
+              id: c.id, 
+              name: c.name, 
+              image: imageUrl || null,  // 确保即使为空也保留字段
+              subcategories: [] 
+            }; 
+          });
+          // 第二遍：建立父子关系
           const roots = [];
           normalized.forEach(c => {
             if (c.parentId && idToNode[c.parentId]) {
+              // 将子节点添加到父节点的 subcategories
+              // 注意：这里 push 的是引用，所以子节点的 image 已经被正确设置
               idToNode[c.parentId].subcategories.push(idToNode[c.id]);
             } else {
+              // 根节点
               roots.push(idToNode[c.id]);
             }
           });
           this.categoryList = roots.length > 0 ? roots : Object.values(idToNode);
         }
-        // 为子分类添加默认图片路径（临时展示用）
+        // 为子分类设置图片，优先使用数据库返回的图片URL，如果没有则使用默认占位图
         this.categoryList.forEach(category => {
           if (category.subcategories) {
             category.subcategories.forEach(sub => {
-              const safeFileName = encodeURIComponent(sub.name.replace(/\s+/g, '_'));
-              sub.image = `/static/images/category/${safeFileName}.jpg`;
-              if (!sub.image) sub.image = '';
+              // 如果数据库中没有图片URL，使用默认占位图
+              // 更严格的检查：包括null、undefined、空字符串、'null'字符串等情况
+              if (!sub.image || String(sub.image).trim() === '' || String(sub.image).trim() === 'null' || sub.image === null) {
+                sub.image = '/static/logo.png';
+              } else {
+                // 确保图片路径格式正确：去除前后空格
+                sub.image = String(sub.image).trim();
+                // 处理不同类型的路径
+                if (sub.image.startsWith('http://') || sub.image.startsWith('https://')) {
+                  // 完整URL，保持原样
+                } else if (sub.image.startsWith('/profile/')) {
+                  // /profile/路径需要拼接baseUrl才能访问后端服务器
+                  const baseUrl = config.baseUrl || 'http://localhost:8080';
+                  sub.image = baseUrl + sub.image;
+                } else if (sub.image.startsWith('/static/')) {
+                  // /static/路径，保持原样（uni-app会自动处理）
+                } else if (!sub.image.startsWith('/')) {
+                  // 相对路径，添加/前缀
+                  sub.image = '/' + sub.image;
+                }
+              }
             });
           }
         });
@@ -268,12 +417,26 @@ export default {
       });
     },
     
+    // 处理图片加载成功
+    handleImageLoad(e, subcategory) {
+      // 图片加载成功
+    },
+    
     // 处理图片加载失败
     handleImageError(e, subcategory) {
-      console.log('图片加载失败:', subcategory.name);
       // 图片加载失败时回退到占位图
-      if (e && e.target && e.target.src !== '/static/logo.png') {
-        e.target.src = '/static/logo.png';
+      if (e && e.target) {
+        const currentSrc = e.target.src;
+        const originalImage = subcategory.image || '';
+        
+        // 如果当前src不是logo，且尝试的路径确实存在，可能是路径解析问题
+        // 在uni-app中，某些平台可能需要使用相对路径或特殊格式
+        if (currentSrc && currentSrc !== '/static/logo.png' && currentSrc.indexOf('logo.png') === -1) {
+          // 如果原始路径以/static/开头，尝试直接使用（在H5平台应该可以）
+          // 但在小程序平台可能需要使用@/static/或者相对路径
+          // 这里统一使用logo作为占位图
+          e.target.src = '/static/logo.png';
+        }
       }
     },
     handleBackNavigation() {

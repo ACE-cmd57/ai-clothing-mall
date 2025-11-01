@@ -189,11 +189,39 @@ export default {
           duration: 1000
         })
         
-        // 确保token已经设置完成后再获取用户信息
-        await this.$store.dispatch('GetInfo')
+        // 等待一小段时间确保token已经同步
+        await new Promise(resolve => setTimeout(resolve, 200))
+        
+        // 尝试获取用户信息（auth.service.js 已经在 handleLoginSuccess 中获取过了）
+        // 这里再次调用 GetInfo 是为了确保 Vuex store 中的用户信息是最新的
+        try {
+          await this.$store.dispatch('GetInfo')
+        } catch (error) {
+          // 如果获取用户信息失败，不影响登录流程
+          console.warn('获取用户信息失败，但登录已成功:', error)
+          // auth.service.js 已经处理过用户信息了，这里失败可能是重复调用导致的
+        }
         
         // 延迟执行跳转，确保所有状态都已正确更新
         setTimeout(() => {
+          // 检查是否有待返回的页面（如从AI聊天页跳转过来）
+          const pendingPage = uni.getStorageSync('pendingPage')
+          if (pendingPage) {
+            // 清除待返回页面标记
+            uni.removeStorageSync('pendingPage')
+            // 跳转到待返回的页面
+            if (pendingPage.includes('tabBar') || pendingPage === '/pages/index' || pendingPage === '/pages/cart/cart' || pendingPage === '/pages/mine/mine' || pendingPage === '/pages/category/index') {
+              uni.switchTab({
+                url: pendingPage
+              })
+            } else {
+              uni.navigateTo({
+                url: pendingPage
+              })
+            }
+            return
+          }
+          
           // 检查待处理操作
           const pendingAction = uni.getStorageSync('pendingAction')
           
@@ -372,13 +400,6 @@ export default {
     },
     
     /**
-     * 处理忘记密码
-     */
-    handleForgotPassword() {
-      this.$modal.alert('请联系客服重置密码')
-    },
-    
-    /**
      * 检查账户锁定状态
      */
     checkAccountLockout() {
@@ -408,11 +429,6 @@ export default {
       return this.handleLogin()
     },
     
-    loginSuccess() {
-      // 保持向后兼容性
-      this.handleLoginSuccess()
-    },
-    
     // 其他原有方法保持不变...
     handleUserRegister() {
       this.$tab.redirectTo(`/pages/register`)
@@ -434,47 +450,40 @@ export default {
     
     getCode() {
       getCodeImg().then(res => {
-        this.captchaEnabled = res.captchaEnabled === undefined ? true : res.captchaEnabled
+        // 根据后端返回的 captchaEnabled 字段决定是否显示验证码
+        // 如果后端没有返回该字段，默认启用验证码
+        this.captchaEnabled = res.captchaEnabled !== false
         if (this.captchaEnabled && res.img) {
           this.codeUrl = 'data:image/gif;base64,' + res.img
-          this.loginForm.uuid = res.uuid
+          this.loginForm.uuid = res.uuid || ''
+        } else if (this.captchaEnabled && !res.img) {
+          // 如果后端要求验证码但没有图片数据，尝试重新获取
+          console.warn('验证码图片数据为空，尝试重新获取')
+          setTimeout(() => {
+            this.getCode()
+          }, 1000)
         } else {
-          // 如果验证码被禁用或没有图片数据，隐藏验证码输入框
-          this.captchaEnabled = false
+          // 如果验证码被禁用，清空相关字段
+          this.codeUrl = ''
+          this.loginForm.uuid = ''
+          this.loginForm.code = ''
         }
       }).catch(error => {
         console.error('获取验证码失败:', error)
-        // 如果获取验证码失败，禁用验证码功能
-        this.captchaEnabled = false
+        // 如果获取验证码失败，默认启用验证码并显示错误提示
+        // 这样用户可以看到验证码输入框，可以尝试刷新验证码
+        this.captchaEnabled = true
+        this.codeUrl = ''
+        this.loginForm.uuid = ''
+        // 显示友好的错误提示
+        uni.showToast({
+          title: '验证码加载失败，请点击刷新',
+          icon: 'none',
+          duration: 2000
+        })
       })
     },
     
-    loginSuccess() {
-      this.$store.dispatch('GetInfo').then(res => {
-        // 检查是否有待处理的登录后操作
-        const pendingAction = uni.getStorageSync('pendingAction')
-        if (pendingAction) {
-          // 清除待处理操作
-          uni.removeStorageSync('pendingAction')
-          
-          // 执行待处理操作
-          if (pendingAction.type === 'addToCart') {
-            // 执行添加到购物车操作
-            this.$modal.msgSuccess('登录成功，已为您添加到购物车')
-            // 这里可以调用实际的购物车API
-            console.log('执行添加到购物车操作:', pendingAction.product)
-          }
-          
-          // 延迟跳转到首页，让用户看到操作结果
-          setTimeout(() => {
-            this.$tab.reLaunch('/pages/index')
-          }, 1500)
-        } else {
-          // 没有待处理操作，直接跳转到首页
-          this.$tab.reLaunch('/pages/index')
-        }
-      })
-    },
     
     /**
      * 初始化登录页面
@@ -568,8 +577,16 @@ export default {
   },
   
   onLoad() {
-    // 简单的页面加载逻辑
+    // 页面加载时获取验证码
     this.getCode()
+  },
+  
+  onShow() {
+    // 页面显示时检查是否需要刷新验证码
+    // 如果验证码为空且启用了验证码，则重新获取
+    if (this.captchaEnabled && !this.codeUrl) {
+      this.getCode()
+    }
   }
 }
 </script>

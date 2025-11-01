@@ -45,7 +45,11 @@ public class AppMallProductCategoryController extends BaseController
     @GetMapping("/list")
     public TableDataInfo list(AppMallProductCategory appMallProductCategory)
     {
-        startPage();
+        // 分类列表不需要分页，返回所有数据以便前端构建树形结构
+        // 如果未指定status，默认只查询启用状态的分类
+        if (appMallProductCategory.getStatus() == null) {
+            appMallProductCategory.setStatus(1);
+        }
         List<AppMallProductCategory> list = appMallProductCategoryService.selectAppMallProductCategoryList(appMallProductCategory);
         return getDataTable(list);
     }

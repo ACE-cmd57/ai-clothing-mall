@@ -89,8 +89,8 @@
             <text class="compact-button-text">消息</text>
           </view>
           <view class="compact-button-item" @click="handleAITryOn">
-            <view class="compact-icon-container bg-cyan">
-              <view class="iconfont icon-tryon text-white"></view>
+            <view class="compact-icon-container">
+              <image src="/static/images/tabbar/服装.png" mode="aspectFit" class="icon-image"></image>
             </view>
             <text class="compact-button-text">AI试衣</text>
           </view>
@@ -270,6 +270,9 @@ export default {
     handleAbout() {
       this.$tab.navigateTo('/pages/mine/about/index')
     },
+	handleAITryOn() {
+	  this.$tab.navigateTo('/pages/aitryon/index')
+	},
     
     // 第一排按钮方法
     handlePendingPayment() {
@@ -295,9 +298,6 @@ export default {
     handleMessage() {
       this.$modal.showToast('跳转到消息中心')
     },
-    handleAITryOn() {
-      this.$modal.showToast('跳转到AI试衣功能')
-    }
   }
 }
 </script>

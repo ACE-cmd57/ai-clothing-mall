@@ -47,6 +47,12 @@ user:
 
 # Spring配置
 spring:
+  # 应用名称
+  application:
+    name: RuoYi
+  # 允许Bean定义覆盖（Spring AI可能需要）
+  main:
+    allow-bean-definition-overriding: true
   # 资源信息
   messages:
     # 国际化资源文件路径
@@ -87,6 +93,15 @@ spring:
         max-active: 8
         # #连接池最大阻塞等待时间（使用负值表示没有限制）
         max-wait: -1ms
+  # Spring AI 配置
+  ai:
+    # 阿里云 DashScope AI 配置
+    dashscope:
+      # Agent 应用ID
+      agent:
+        app-id: 2262629
+      # API Key (建议使用环境变量或配置文件加密)
+      api-key: sk-7d10787eb1d24f248d2a4a44d3bd7d27
 
 # token配置
 token:

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>com.ruoyi</groupId>
+		<artifactId>ruoyi</artifactId>
+		<version>3.9.0</version>
+		<relativePath>../pom.xml</relativePath>
+	</parent>
+	<artifactId>ruoyi-ai</artifactId>
+	<version>3.9.0</version>
+	<name>ruoyi-ai</name>
+	<description>AI模块</description>
+
+	<!--
+    Spring AI 依赖配置
+    注意：由于Spring AI 1.x需要Spring Boot 3.x和Java 17+，而当前项目为Spring Boot 2.5.15和Java 8，
+    以下依赖可能需要根据实际情况调整：
+
+    方案1：如果项目升级到Spring Boot 3.x，取消以下依赖的注释，并在父pom中设置spring-ai.version=1.0.3
+    方案2：如果仅使用阿里云AI服务，可以只保留阿里云AI starter依赖
+-->
+
+	<dependencies>
+		<!-- 通用工具 -->
+		<dependency>
+			<groupId>com.ruoyi</groupId>
+			<artifactId>ruoyi-common</artifactId>
+		</dependency>
+		
+		<!-- Spring Boot Web -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-web</artifactId>
+		</dependency>
+		
+		<!-- Reactor Core for Flux support -->
+		<dependency>
+			<groupId>io.projectreactor</groupId>
+			<artifactId>reactor-core</artifactId>
+		</dependency>
+		
+		<!-- Fastjson - JSON处理 -->
+		<dependency>
+			<groupId>com.alibaba</groupId>
+			<artifactId>fastjson</artifactId>
+			<version>1.2.83</version>
+		</dependency>
+		
+		<!-- TestNG - 测试框架 -->
+		<dependency>
+			<groupId>org.testng</groupId>
+			<artifactId>testng</artifactId>
+			<version>7.8.0</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.vaadin.external.google</groupId>
+			<artifactId>android-json</artifactId>
+			<version>0.0.20131108.vaadin1</version>
+		</dependency>
+		<dependency>
+			<groupId>junit</groupId>
+			<artifactId>junit</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-test</artifactId>
+			<version>3.5.3</version>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Spring AI Core - 核心功能依赖 (需要Spring Boot 3.x) - 已注释 -->
+		<!--
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-core</artifactId>
+		</dependency>
+		-->
+
+		<!-- Spring AI OpenAI Starter (可选，如需使用OpenAI API，需要Spring Boot 3.x) - 已注释 -->
+		<!--
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-openai-spring-boot-starter</artifactId>
+		</dependency>
+		-->
+
+		<!-- 阿里云AI Spring Boot Starter - 已注释 -->
+		<!--
+		<dependency>
+			<groupId>com.alibaba.cloud.ai</groupId>
+			<artifactId>spring-ai-alibaba-starter</artifactId>
+			<version>1.0.0-M5.1</version>
+		</dependency>
+		-->
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+				<version>${spring-boot.version}</version>
+				<configuration>
+					<fork>true</fork>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>

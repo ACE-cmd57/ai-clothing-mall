@@ -152,7 +152,11 @@ export default {
         animationDuration: this.animationDuration,
         fail: async () => {
           // 如果无法返回，则跳转到指定页面
-          if (this.fallbackUrl.includes('tab')) {
+          // 检查是否是tabBar页面（常见的tabBar路径）
+          const tabBarPaths = ['/pages/index', '/pages/cart/cart', '/pages/mine/mine', '/pages/category/index'];
+          const isTabBarPage = tabBarPaths.some(path => this.fallbackUrl.includes(path)) || this.fallbackUrl.includes('tab');
+          
+          if (isTabBarPage || this.fallbackUrl.includes('tab')) {
             await uni.switchTab({
               url: this.fallbackUrl
             });

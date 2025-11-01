@@ -15,6 +15,16 @@
         web服务入口
     </description>
 
+    <!-- 
+        Spring AI 集成说明：
+        1. Spring AI 1.x 需要 Spring Boot 3.x 和 Java 17+
+        2. 当前项目使用 Spring Boot 2.5.15 和 Java 8，可能存在兼容性问题
+        3. 如果依赖无法解析，建议：
+           - 方案A：升级到 Spring Boot 3.x 和 Java 17，使用 Spring AI 1.0.3
+           - 方案B：移除不必要的Spring AI依赖，仅使用阿里云AI starter
+        4. WebFlux 和 Spring MVC 可以共存，但需要注意路由冲突
+    -->
+
     <dependencies>
 
         <!-- spring-boot-devtools -->
@@ -66,8 +76,22 @@
             <artifactId>ruoyi-mall</artifactId>
             <version>${ruoyi.version}</version>
         </dependency>
+        <!-- AI模块依赖 -->
+        <dependency>
+            <groupId>com.ruoyi</groupId>
+            <artifactId>ruoyi-ai</artifactId>
+            <version>${ruoyi.version}</version>
+        </dependency>
 
+        <!-- WebFlux 依赖 - 暂时注释，因为当前使用的是 Spring Boot 2.5.15，WebFlux 可能不兼容 -->
+        <!--
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+        </dependency>
+        -->
     </dependencies>
+
 
     <build>
         <plugins>
@@ -75,9 +99,6 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <version>2.5.15</version>
-                <configuration>
-                    <fork>true</fork> <!-- 如果没有该配置，devtools不会生效 -->
-                </configuration>
                 <executions>
                     <execution>
                         <goals>
@@ -100,3 +121,4 @@
     </build>
 
 </project>
+

@@ -35,6 +35,14 @@
         <logback.version>1.2.13</logback.version>
         <spring-security.version>5.7.14</spring-security.version>
         <spring-framework.version>5.3.39</spring-framework.version>
+        <!-- Spring AI version 
+             注意：Spring AI 1.x 需要 Spring Boot 3.x 和 Java 17+
+             如果当前配置无法解析，建议：
+             1. 升级到 Spring Boot 3.x 和 Java 17，使用 Spring AI 1.0.3
+             2. 或尝试使用 Spring Snapshots 仓库获取早期版本 -->
+        <spring-ai.version>0.8.0</spring-ai.version>
+        <!-- Lombok version - 支持 JDK 24 需要 1.18.38+ -->
+        <lombok.version>1.18.38</lombok.version>
     </properties>
 
     <!-- 依赖声明 -->
@@ -218,6 +226,35 @@
                 <version>${ruoyi.version}</version>
             </dependency>
 
+            <!-- AI模块-->
+            <dependency>
+                <groupId>com.ruoyi</groupId>
+                <artifactId>ruoyi-ai</artifactId>
+                <version>${ruoyi.version}</version>
+            </dependency>
+
+            <!-- Lombok - 支持 JDK 24 需要 1.18.38+ -->
+            <dependency>
+                <groupId>org.projectlombok</groupId>
+                <artifactId>lombok</artifactId>
+                <version>${lombok.version}</version>
+                <scope>provided</scope>
+            </dependency>
+
+            <!-- Spring AI BOM - 暂时注释，因为版本无法解析
+                 注意：阿里云 AI Starter 已经管理了 Spring AI 依赖，不需要单独引入 BOM
+                 如需使用 Spring AI 1.x，请升级到 Spring Boot 3.x 后再启用
+            -->
+            <!--
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            -->
+
         </dependencies>
     </dependencyManagement>
 
@@ -229,6 +266,7 @@
         <module>ruoyi-generator</module>
         <module>ruoyi-common</module>
         <module>ruoyi-mall</module>
+        <module>ruoyi-ai</module>
     </modules>
     <packaging>pom</packaging>
 
@@ -237,11 +275,17 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.1</version>
+                <version>3.11.0</version>
                 <configuration>
                     <source>${java.version}</source>
                     <target>${java.version}</target>
                     <encoding>${project.build.sourceEncoding}</encoding>
+                    <!-- 启用参数名称保留，用于 Lombok -->
+                    <parameters>true</parameters>
+                    <!-- 配置编译器参数 -->
+                    <compilerArgs>
+                        <arg>-parameters</arg>
+                    </compilerArgs>
                 </configuration>
             </plugin>
         </plugins>
@@ -256,6 +300,27 @@
                 <enabled>true</enabled>
             </releases>
         </repository>
+        <!-- Spring AI Repository - Milestones -->
+        <repository>
+            <id>spring-milestones</id>
+            <name>Spring Milestones</name>
+            <url>https://repo.spring.io/milestone</url>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </repository>
+        <!-- Spring AI Repository - Snapshots (如果需要早期版本) -->
+        <repository>
+            <id>spring-snapshots</id>
+            <name>Spring Snapshots</name>
+            <url>https://repo.spring.io/snapshot</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
     </repositories>
 
     <pluginRepositories>
@@ -266,6 +331,15 @@
             <releases>
                 <enabled>true</enabled>
             </releases>
+            <snapshots>
+                <enabled>false</enabled>
+            </snapshots>
+        </pluginRepository>
+        <!-- Spring AI Plugin Repository -->
+        <pluginRepository>
+            <id>spring-milestones</id>
+            <name>Spring Milestones</name>
+            <url>https://repo.spring.io/milestone</url>
             <snapshots>
                 <enabled>false</enabled>
             </snapshots>

@@ -397,6 +397,11 @@ INSERT INTO `mall_product_category` VALUES (9, '厨房用具', 8, 1, 1, NULL, '2
 INSERT INTO `mall_product_category` VALUES (10, '床上用品', 8, 2, 1, NULL, '2025-10-30 21:09:42', NULL, '2025-10-30 21:09:42', '卧室床上用品');
 
 -- ----------------------------
+-- 为分类表添加图片URL字段
+-- ----------------------------
+ALTER TABLE `mall_product_category` ADD COLUMN `category_image_url` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL DEFAULT NULL COMMENT '分类图片URL' AFTER `status`;
+
+-- ----------------------------
 -- Table structure for mall_product_image
 -- ----------------------------
 DROP TABLE IF EXISTS `mall_product_image`;

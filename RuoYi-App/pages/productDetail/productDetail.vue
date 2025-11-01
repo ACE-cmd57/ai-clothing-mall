@@ -60,6 +60,7 @@
 	import { getToken } from '@/utils/auth'
 	import { setAllowLoginAccess } from '@/permission'
 	import { listCart, addCart, updateCart, delCart } from '@/api/app/cart'
+	import config from '@/config'
 	export default {
 		data() {
 			return {
@@ -173,16 +174,60 @@
 					}
 					// 处理图片（支持 images/neturl、mainImage/thumb）
 					const imgs = product.images || product.neturl || ''
+					let imageList = []
+					
 					if (imgs) {
-						this.productImages = String(imgs)
+						// 如果是多个图片（逗号分隔），拆分成数组
+						imageList = String(imgs)
 							.split(',')
 							.map(s => s.trim())
 							.filter(Boolean)
 					} else if (product.mainImage || product.thumb) {
-						this.productImages = [product.mainImage || product.thumb]
-						} else {
-							this.productImages = ['/static/logo.png']
+						// 单个图片
+						imageList = [product.mainImage || product.thumb]
+					} else {
+						// 没有图片，使用默认占位图
+						imageList = ['/static/logo.png']
+					}
+					
+					/**
+					 * 处理图片路径：支持多种路径类型
+					 * 1. http:// 或 https:// 开头的完整URL - 直接使用（支持外部图片、CDN等）
+					 * 2. /profile/ 路径 - 后端上传的文件，需要拼接baseUrl
+					 * 3. /static/ 路径 - 前端静态资源，uni-app自动处理
+					 * 4. 相对路径 - 添加/前缀
+					 */
+					this.productImages = imageList.map(imgUrl => {
+						if (!imgUrl || String(imgUrl).trim() === '' || String(imgUrl).trim() === 'null') {
+							return '/static/logo.png'
 						}
+						
+						let processedUrl = String(imgUrl).trim()
+						
+						// 1. 如果是完整URL（http:// 或 https://），直接使用，支持外部图片服务器
+						if (processedUrl.startsWith('http://') || processedUrl.startsWith('https://')) {
+							// 保持原样，直接使用完整URL（支持CDN、外部图片等）
+							// 示例：https://cdn.example.com/images/product.jpg
+							return processedUrl
+						}
+						// 2. 如果是 /profile/ 路径（后端上传的文件），需要拼接baseUrl
+						else if (processedUrl.startsWith('/profile/')) {
+							const baseUrl = config.baseUrl || 'http://localhost:8080'
+							return baseUrl + processedUrl
+							// 示例：/profile/upload/2025/tshirt.jpg -> http://localhost:8080/profile/upload/2025/tshirt.jpg
+						}
+						// 3. 如果是 /static/ 路径（前端静态资源），保持原样
+						else if (processedUrl.startsWith('/static/')) {
+							// 保持原样，uni-app会自动处理前端静态资源
+							return processedUrl
+						}
+						// 4. 如果是相对路径，添加/前缀
+						else if (!processedUrl.startsWith('/')) {
+							return '/' + processedUrl
+						}
+						// 其他情况保持原样
+						return processedUrl
+					})
 						uni.setNavigationBarTitle({ title: this.productDetail.name || '商品详情' })
 					})
 					.catch(() => {

@@ -102,6 +102,18 @@
       "style": {
         "navigationBarTitleText": "商品详情"
       }
+    },
+    {
+      "path": "pages/aitryon/index",
+      "style": {
+        "navigationBarTitleText": "AI试衣"
+      }
+    },
+    {
+      "path": "pages/aimessage/index",
+      "style": {
+        "navigationBarTitleText": "AI智能助手"
+      }
     }
   ],
   "tabBar": {

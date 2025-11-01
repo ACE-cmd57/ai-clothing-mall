@@ -16,11 +16,16 @@
     <div v-show="!isLoading">
     <!-- 顶部导航 -->
     <div class="top-bar glass">
-      <div class="logo">AI<span>服装时尚</span></div>
+      <div class="logo">AI<span>时尚服装</span></div>
       <div class="search-container">
         <div class="search-box">
           <input type="text" placeholder="搜索商品..." v-model="searchText" @keyup.enter="handleSearch">
-          <img src="/static/sousuo.png" alt="搜索" class="search-icon" @click="handleSearch">
+			<image 
+				src="/static/images/tabbar/AI查询.png" 
+				style="height:40rpx; width: 40rpx; padding: 4rpx; cursor: pointer;" 
+				@click="goToAIMessage"
+			></image>
+			<button @click="handleSearch" style="background-color: orangered; height:50rpx; width: 80rpx; color: white; font-size:20rpx;">搜索</button>
         </div>
       </div>
       <div class="user-actions">
@@ -171,6 +176,16 @@ export default {
           duration: 1500
         });
       }
+    },
+    /**
+     * 跳转到AI智能对话页面
+     */
+    goToAIMessage() {
+      uni.navigateTo({
+        url: '/pages/aimessage/index',
+        animationType: 'slide-in-right',
+        animationDuration: 300
+      });
     },
     async fetchCategories() {
       try {

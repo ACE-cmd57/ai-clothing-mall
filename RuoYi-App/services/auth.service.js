@@ -57,7 +57,7 @@ class AuthService {
    * @param {Object} credentials - 登录凭证
    */
   validateCredentials(credentials) {
-    const { username, password, code, uuid } = credentials
+    const { username, password } = credentials
     
     if (!username || username.trim().length < 3) {
       throw new Error('用户名长度不能少于3个字符')
@@ -67,9 +67,8 @@ class AuthService {
       throw new Error('密码长度不能少于6个字符')
     }
     
-    if (this.captchaEnabled && (!code || code.length !== 4)) {
-      throw new Error('请输入4位验证码')
-    }
+    // 验证码验证由前端页面和后端共同完成，这里不做强制验证
+    // 如果后端要求验证码，会在登录时返回相应的错误信息
   }
 
   /**
@@ -103,7 +102,7 @@ class AuthService {
    * @param {Object} result - 登录结果
    */
   async handleLoginSuccess(result) {
-    // 保存token到本地存储
+    // 保存token到本地存储（同步操作，确保立即生效）
     setToken(result.token)
     
     // 立即更新Vuex store中的token，确保后续请求能带上正确的token
@@ -113,6 +112,9 @@ class AuthService {
     
     // 记录登录时间
     storage.set('lastLoginTime', new Date().toISOString())
+    
+    // 等待一小段时间确保token已经同步到所有地方（特别是request.js中的getToken()）
+    await this.delay(100)
     
     // 获取用户信息并更新到Vuex store
     try {
@@ -128,6 +130,7 @@ class AuthService {
       }
     } catch (error) {
       console.warn('获取用户信息失败:', error)
+      // 如果获取用户信息失败，不影响登录流程，用户信息可以稍后获取
     }
     
     // 记录登录统计

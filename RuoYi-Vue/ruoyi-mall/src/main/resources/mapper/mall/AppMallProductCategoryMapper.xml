@@ -10,6 +10,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="parentId"    column="parent_id"    />
         <result property="sortOrder"    column="sort_order"    />
         <result property="status"    column="status"    />
+        <result property="categoryImageUrl"    column="category_image_url"    />
         <result property="createBy"    column="create_by"    />
         <result property="createTime"    column="create_time"    />
         <result property="updateBy"    column="update_by"    />
@@ -18,7 +19,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="selectAppMallProductCategoryVo">
-        select category_id, category_name, parent_id, sort_order, status, create_by, create_time, update_by, update_time, remark from mall_product_category
+        select category_id, category_name, parent_id, sort_order, status, category_image_url, create_by, create_time, update_by, update_time, remark from mall_product_category
     </sql>
 
     <select id="selectAppMallProductCategoryList" parameterType="AppMallProductCategory" resultMap="AppMallProductCategoryResult">
@@ -29,6 +30,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="sortOrder != null "> and sort_order = #{sortOrder}</if>
             <if test="status != null "> and status = #{status}</if>
         </where>
+        order by parent_id asc, sort_order asc, category_id asc
     </select>
     
     <select id="selectAppMallProductCategoryByCategoryId" parameterType="String" resultMap="AppMallProductCategoryResult">
@@ -43,6 +45,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="parentId != null and parentId != ''">parent_id,</if>
             <if test="sortOrder != null">sort_order,</if>
             <if test="status != null">status,</if>
+            <if test="categoryImageUrl != null">category_image_url,</if>
             <if test="createBy != null">create_by,</if>
             <if test="createTime != null">create_time,</if>
             <if test="updateBy != null">update_by,</if>
@@ -54,6 +57,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="parentId != null and parentId != ''">#{parentId},</if>
             <if test="sortOrder != null">#{sortOrder},</if>
             <if test="status != null">#{status},</if>
+            <if test="categoryImageUrl != null">#{categoryImageUrl},</if>
             <if test="createBy != null">#{createBy},</if>
             <if test="createTime != null">#{createTime},</if>
             <if test="updateBy != null">#{updateBy},</if>
@@ -69,6 +73,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="parentId != null and parentId != ''">parent_id = #{parentId},</if>
             <if test="sortOrder != null">sort_order = #{sortOrder},</if>
             <if test="status != null">status = #{status},</if>
+            <if test="categoryImageUrl != null">category_image_url = #{categoryImageUrl},</if>
             <if test="createBy != null">create_by = #{createBy},</if>
             <if test="createTime != null">create_time = #{createTime},</if>
             <if test="updateBy != null">update_by = #{updateBy},</if>

@@ -11,7 +11,9 @@ const whiteList = [
   '/pages/product/list',
   '/pages/search/index',
   '/pages/cart/cart',
-  '/pages/mine/index'
+  '/pages/mine/index',
+  '/pages/aitryon/index',
+  '/pages/aimessage/index'
 ];
 let allowLoginAccess = false;
 

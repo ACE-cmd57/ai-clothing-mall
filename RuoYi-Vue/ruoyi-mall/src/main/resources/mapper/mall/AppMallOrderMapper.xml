@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.AppMallOrderMapper">
+    
+    <resultMap type="AppMallOrder" id="OrderResult">
+        <result property="orderId"    column="order_id"    />
+        <result property="orderNumber"    column="order_number"    />
+        <result property="userId"    column="user_id"    />
+        <result property="totalCount"    column="total_count"    />
+        <result property="totalAmount"    column="total_amount"    />
+        <result property="orderTime"    column="order_time"    />
+        <result property="sendTime"    column="send_time"    />
+        <result property="deliverNumber"    column="deliver_number"    />
+        <result property="addressId"    column="address_id"    />
+        <result property="paymentMethod"    column="payment_method"    />
+        <result property="paymentTime"    column="payment_time"    />
+        <result property="status"    column="status"    />
+        <result property="delFlag"    column="del_flag"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+    </resultMap>
+    
+    <resultMap type="com.ruoyi.mall.domain.vo.AppMallOrderVO" id="OrderVOResult">
+        <id property="orderId"    column="order_id"    />
+        <result property="orderNumber"    column="order_number"    />
+        <result property="userId"    column="user_id"    />
+        <result property="status"    column="status"    />
+        <result property="totalCount"    column="total_count"    />
+        <result property="totalAmount"    column="total_amount"    />
+        <result property="actualAmount"    column="actual_amount"    />
+        <result property="orderTime"    column="order_time"    />
+        <result property="paymentTime"    column="payment_time"    />
+        <result property="sendTime"    column="send_time"    />
+        <result property="paymentMethod"    column="payment_method"    />
+        <result property="deliverNumber"    column="deliver_number"    />
+        <result property="consigneeName"    column="consignee_name"    />
+        <result property="consigneePhone"    column="consignee_phone"    />
+        <result property="consigneeAddress"    column="consignee_address"    />
+        <collection property="items" 
+                    column="order_id" 
+                    select="selectOrderDetailList" />
+    </resultMap>
+    
+    <resultMap type="com.ruoyi.mall.domain.vo.AppMallOrderDetailVO" id="OrderDetailVOResult">
+        <id property="orderId"    column="order_id"    />
+        <result property="orderNumber"    column="order_number"    />
+        <result property="userId"    column="user_id"    />
+        <result property="status"    column="status"    />
+        <result property="totalCount"    column="total_count"    />
+        <result property="totalAmount"    column="total_amount"    />
+        <result property="orderTime"    column="order_time"    />
+        <result property="paymentTime"    column="payment_time"    />
+        <result property="sendTime"    column="send_time"    />
+        <result property="paymentMethod"    column="payment_method"    />
+        <result property="deliverNumber"    column="deliver_number"    />
+        <result property="consigneeName"    column="consignee_name"    />
+        <result property="consigneePhone"    column="consignee_phone"    />
+        <result property="consigneeAddress"    column="consignee_address"    />
+        <collection property="items" 
+                    column="order_id" 
+                    select="selectOrderDetailList" />
+    </resultMap>
+
+    <sql id="selectOrderVo">
+        select order_id, order_number, user_id, total_count, total_amount, order_time, send_time, deliver_number, address_id, payment_method, payment_time, status, del_flag, create_by, create_time, update_by, update_time from mall_order
+    </sql>
+
+    <select id="selectOrderList" parameterType="AppMallOrder" resultMap="OrderResult">
+        <include refid="selectOrderVo"/>
+        <where>  
+            <if test="orderNumber != null  and orderNumber != ''"> and order_number = #{orderNumber}</if>
+            <if test="userId != null "> and user_id = #{userId}</if>
+            <if test="totalCount != null "> and total_count = #{totalCount}</if>
+            <if test="totalAmount != null "> and total_amount = #{totalAmount}</if>
+            <if test="orderTime != null "> and order_time = #{orderTime}</if>
+            <if test="sendTime != null "> and send_time = #{sendTime}</if>
+            <if test="deliverNumber != null  and deliverNumber != ''"> and deliver_number = #{deliverNumber}</if>
+            <if test="addressId != null "> and address_id = #{addressId}</if>
+            <if test="paymentMethod != null  and paymentMethod != ''"> and payment_method = #{paymentMethod}</if>
+            <if test="paymentTime != null "> and payment_time = #{paymentTime}</if>
+            <if test="status != null "> and status = #{status}</if>
+        </where>
+        order by order_time desc
+    </select>
+    
+    <select id="selectOrderDetailList" parameterType="Long" resultType="com.ruoyi.mall.domain.AppMallOrderDetail">
+        SELECT 
+            od.detail_id as detailId,
+            od.order_id as orderId,
+            od.product_id as productId,
+            od.sku_id as skuId,
+            COALESCE(p.product_name, '未知商品') as productName,
+            COALESCE(p.neturl, pi.image_url, '/static/logo.png') as productImage,
+            '' as skuSpec,
+            od.price as unitPrice,
+            od.count as quantity,
+            od.amount as amount
+        FROM mall_order_detail od
+        LEFT JOIN mall_product p ON od.product_id = p.product_id
+        LEFT JOIN (
+            SELECT product_id, MIN(image_url) as image_url
+            FROM mall_product_image
+            GROUP BY product_id
+        ) pi ON p.product_id = pi.product_id
+        WHERE od.order_id = #{orderId}
+        ORDER BY od.detail_id
+    </select>
+    
+    <select id="selectOrderDetailByOrderId" parameterType="Long" resultMap="OrderDetailVOResult">
+        SELECT 
+            o.order_id,
+            o.order_number,
+            o.user_id,
+            o.status,
+            o.total_count,
+            o.total_amount,
+            o.total_amount as actual_amount,
+            o.order_time,
+            o.payment_time,
+            o.send_time,
+            o.payment_method,
+            o.deliver_number,
+            a.receiver_name as consignee_name,
+            a.phone as consignee_phone,
+            CONCAT(a.region, ' ', a.detail_address) as consignee_address
+        FROM mall_order o
+        LEFT JOIN mall_address a ON o.address_id = a.id
+        WHERE o.order_id = #{orderId}
+    </select>
+    
+    <select id="selectOrderVOList" parameterType="AppMallOrder" resultType="com.ruoyi.mall.domain.vo.AppMallOrderVO">
+        SELECT 
+            o.order_id as orderId,
+            o.order_number as orderNumber,
+            o.user_id as userId,
+            o.status,
+            o.total_count as totalCount,
+            o.total_amount as totalAmount,
+            o.total_amount as actualAmount,
+            o.order_time as orderTime,
+            o.payment_time as paymentTime,
+            o.send_time as sendTime,
+            o.payment_method as paymentMethod,
+            COALESCE(p.product_name, '未知商品') as productName,
+            COALESCE(p.description, '') as productDesc,
+            COALESCE(p.neturl, pi.image_url, '/static/logo.png') as productImage
+        FROM mall_order o
+        LEFT JOIN (
+            SELECT od.order_id, od.product_id
+            FROM mall_order_detail od
+            WHERE od.detail_id = (
+                SELECT MIN(detail_id) 
+                FROM mall_order_detail 
+                WHERE order_id = od.order_id
+            )
+        ) od ON o.order_id = od.order_id
+        LEFT JOIN mall_product p ON od.product_id = p.product_id
+        LEFT JOIN (
+            SELECT product_id, MIN(image_url) as image_url
+            FROM mall_product_image
+            GROUP BY product_id
+        ) pi ON p.product_id = pi.product_id
+        <where>
+            <if test="orderNumber != null  and orderNumber != ''"> and o.order_number = #{orderNumber}</if>
+            <if test="userId != null "> and o.user_id = #{userId}</if>
+            <if test="status != null"> and o.status = #{status}</if>
+        </where>
+        order by o.order_time desc
+    </select>
+    
+    <select id="selectOrderByOrderId" parameterType="Long" resultMap="OrderResult">
+        <include refid="selectOrderVo"/>
+        where order_id = #{orderId}
+    </select>
+
+    <insert id="insertOrder" parameterType="AppMallOrder" useGeneratedKeys="true" keyProperty="orderId">
+        insert into mall_order
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="orderNumber != null">order_number,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="totalCount != null">total_count,</if>
+            <if test="totalAmount != null">total_amount,</if>
+            <if test="orderTime != null">order_time,</if>
+            <if test="sendTime != null">send_time,</if>
+            <if test="deliverNumber != null">deliver_number,</if>
+            <if test="addressId != null">address_id,</if>
+            <if test="paymentMethod != null">payment_method,</if>
+            <if test="paymentTime != null">payment_time,</if>
+            <if test="status != null">status,</if>
+            <if test="delFlag != null">del_flag,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="orderNumber != null">#{orderNumber},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="totalCount != null">#{totalCount},</if>
+            <if test="totalAmount != null">#{totalAmount},</if>
+            <if test="orderTime != null">#{orderTime},</if>
+            <if test="sendTime != null">#{sendTime},</if>
+            <if test="deliverNumber != null">#{deliverNumber},</if>
+            <if test="addressId != null">#{addressId},</if>
+            <if test="paymentMethod != null">#{paymentMethod},</if>
+            <if test="paymentTime != null">#{paymentTime},</if>
+            <if test="status != null">#{status},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateOrder" parameterType="AppMallOrder">
+        update mall_order
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="orderNumber != null">order_number = #{orderNumber},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="totalCount != null">total_count = #{totalCount},</if>
+            <if test="totalAmount != null">total_amount = #{totalAmount},</if>
+            <if test="orderTime != null">order_time = #{orderTime},</if>
+            <if test="sendTime != null">send_time = #{sendTime},</if>
+            <if test="deliverNumber != null">deliver_number = #{deliverNumber},</if>
+            <if test="addressId != null">address_id = #{addressId},</if>
+            <if test="paymentMethod != null">payment_method = #{paymentMethod},</if>
+            <if test="paymentTime != null">payment_time = #{paymentTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="delFlag != null">del_flag = #{delFlag},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where order_id = #{orderId}
+    </update>
+
+    <delete id="deleteOrderByOrderId" parameterType="Long">
+        delete from mall_order where order_id = #{orderId}
+    </delete>
+
+    <delete id="deleteOrderByOrderIds" parameterType="String">
+        delete from mall_order where order_id in 
+        <foreach item="orderId" collection="array" open="(" separator="," close=")">
+            #{orderId}
+        </foreach>
+    </delete>
+    
+    <select id="selectMaxOrderNumberByDate" parameterType="String" resultType="String">
+        SELECT MAX(order_number) 
+        FROM mall_order 
+        WHERE order_number LIKE CONCAT(#{datePrefix}, '%')
+    </select>
+</mapper>
+

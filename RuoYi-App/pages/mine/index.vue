@@ -40,24 +40,28 @@
             <view class="compact-icon-container">
               <!-- 替换为本地图片 -->
               <image src="/static/fukuan.png" mode="aspectFit" class="icon-image"></image>
+              <view v-if="orderCounts.pending > 0" class="order-badge">{{ orderCounts.pending }}</view>
             </view>
             <text class="compact-button-text">待付款</text>
           </view>
           <view class="compact-button-item" @click="handlePendingShipment">
             <view class="compact-icon-container">
               <image src="/static/daifahuo.png" mode="aspectFit" class="icon-image"></image>
+              <view v-if="orderCounts.shipped > 0" class="order-badge">{{ orderCounts.shipped }}</view>
             </view>
             <text class="compact-button-text">待发货</text>
           </view>
           <view class="compact-button-item" @click="handlePendingReceipt">
             <view class="compact-icon-container ">
               <image src="/static/daishouhuo.png" mode="aspectFit" class="icon-image"></image>
+              <view v-if="orderCounts.received > 0" class="order-badge">{{ orderCounts.received }}</view>
             </view>
             <text class="compact-button-text">待收货</text>
           </view>
           <view class="compact-button-item" @click="handlePendingReview">
             <view class="compact-icon-container ">
               <image src="/static/daipinjia.png" mode="aspectFit" class="icon-image"></image>
+              <view v-if="orderCounts.review > 0" class="order-badge">{{ orderCounts.review }}</view>
             </view>
             <text class="compact-button-text">待评价</text>
           </view>
@@ -174,10 +178,19 @@
 </template>
 
 <script>
+import { getToken } from '@/utils/auth'
+import { getOrderList } from '@/api/app/order'
+
 export default {
   data() {
     return {
       // name会通过计算属性获取，这里不再需要
+      orderCounts: {
+        pending: 0,    // 待付款
+        shipped: 0,    // 待发货
+        received: 0,   // 待收货
+        review: 0      // 待评价
+      }
     }
   },
   computed: {
@@ -209,9 +222,31 @@ export default {
       this.$store.dispatch('GetInfo').catch(error => {
         console.warn('获取用户信息失败:', error)
       })
+      // 加载订单数量统计
+      this.loadOrderCounts()
     }
   },
   methods: {
+    // 加载订单数量统计
+    async loadOrderCounts() {
+      try {
+        // 并行请求各状态订单数量
+        const [pendingRes, shippedRes, receivedRes, reviewRes] = await Promise.all([
+          getOrderList({ pageNum: 1, pageSize: 1, status: 0 }), // 待付款
+          getOrderList({ pageNum: 1, pageSize: 1, status: 1 }), // 待发货
+          getOrderList({ pageNum: 1, pageSize: 1, status: 2 }), // 待收货
+          getOrderList({ pageNum: 1, pageSize: 1, status: 4 })  // 待评价
+        ])
+        
+        this.orderCounts.pending = pendingRes.total || 0
+        this.orderCounts.shipped = shippedRes.total || 0
+        this.orderCounts.received = receivedRes.total || 0
+        this.orderCounts.review = reviewRes.total || 0
+      } catch (error) {
+        console.error('加载订单数量失败:', error)
+      }
+    },
+    
     handleToInfo() {
       this.$tab.navigateTo('/pages/mine/info/index')
     },
@@ -274,30 +309,66 @@ export default {
 	  this.$tab.navigateTo('/pages/aitryon/index')
 	},
     
-    // 第一排按钮方法
+    // 检查订单相关操作的登录状态
+    checkOrderLogin() {
+      if (!getToken()) {
+        uni.showToast({
+          title: '请先登录',
+          icon: 'none',
+          duration: 1500
+        })
+        setTimeout(() => {
+          this.handleToLogin()
+        }, 1500)
+        return false
+      }
+      return true
+    },
+    
+    // 第一排按钮方法 - 带状态跳转到订单页面
     handlePendingPayment() {
-      this.$modal.showToast('跳转到待付款订单')
+      if (!this.checkOrderLogin()) return
+      // 跳转到待付款订单 (status=0)
+      uni.navigateTo({
+        url: '/pages/orders/index?status=0'
+      })
     },
     handlePendingShipment() {
-      this.$modal.showToast('跳转到待发货订单')
+      if (!this.checkOrderLogin()) return
+      // 跳转到待发货订单 (status=1)
+      uni.navigateTo({
+        url: '/pages/orders/index?status=1'
+      })
     },
     handlePendingReceipt() {
-      this.$modal.showToast('跳转到待收货订单')
+      if (!this.checkOrderLogin()) return
+      // 跳转到待收货订单 (status=2)
+      uni.navigateTo({
+        url: '/pages/orders/index?status=2'
+      })
     },
     handlePendingReview() {
-      this.$modal.showToast('跳转到待评价订单')
+      if (!this.checkOrderLogin()) return
+      // 跳转到待评价订单 (status=4)
+      uni.navigateTo({
+        url: '/pages/orders/index?status=4'
+      })
     },
     
     // 第二排新增按钮方法
     handleMyOrders() {
-      this.$modal.showToast('跳转到我的订单')
+      if (!this.checkOrderLogin()) return
+      // 跳转到我的订单 (全部订单)
+      uni.navigateTo({
+        url: '/pages/orders/index'
+      })
     },
     handleMember() {
       this.$modal.showToast('跳转到钱包')
     },
     handleMessage() {
       this.$modal.showToast('跳转到消息中心')
-    },
+    }
   }
 }
 </script>
@@ -462,8 +533,27 @@ page {
             align-items: center;
             justify-content: center;
             margin-bottom: 5px;
+            position: relative;
             // box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
             // transition: transform 0.3s ease;
+          }
+          
+          .order-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            min-width: 16px;
+            height: 16px;
+            padding: 0 4px;
+            background: #ff4d4f;
+            color: #fff;
+            font-size: 10px;
+            line-height: 16px;
+            text-align: center;
+            border-radius: 8px;
+            font-weight: 500;
+            box-shadow: 0 2px 4px rgba(255, 77, 79, 0.3);
+            z-index: 10;
           }
           
           .compact-button-text {

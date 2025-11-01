@@ -114,6 +114,20 @@
       "style": {
         "navigationBarTitleText": "AI智能助手"
       }
+    },
+    {
+      "path": "pages/orders/index",
+      "style": {
+        "navigationBarTitleText": "我的订单",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/orders/detail",
+      "style": {
+        "navigationBarTitleText": "订单详情",
+        "navigationStyle": "custom"
+      }
     }
   ],
   "tabBar": {

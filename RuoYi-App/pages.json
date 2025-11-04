@@ -128,6 +128,13 @@
         "navigationBarTitleText": "订单详情",
         "navigationStyle": "custom"
       }
+    },
+    {
+      "path": "pages/order/confirm",
+      "style": {
+        "navigationBarTitleText": "订单确认",
+        "navigationStyle": "custom"
+      }
     }
   ],
   "tabBar": {

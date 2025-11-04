@@ -1,6 +1,7 @@
 package com.ruoyi.mall.service;
 
 import java.util.List;
+
 import com.ruoyi.mall.domain.AppMallCart;
 
 /**
@@ -26,6 +27,14 @@ public interface IAppMallCartService
      * @return 购物车集合
      */
     public List<AppMallCart> selectAppMallCartList(AppMallCart appMallCart);
+
+    /**
+     * 根据用户ID、商品ID和SKU ID查询购物车项
+     * 
+     * @param appMallCart 购物车（包含userId、productId、skuId）
+     * @return 购物车
+     */
+    public AppMallCart selectAppMallCartByUserAndProductAndSku(AppMallCart appMallCart);
 
     /**
      * 新增购物车

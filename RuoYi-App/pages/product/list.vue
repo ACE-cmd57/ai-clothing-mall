@@ -47,7 +47,7 @@
         @click="goToProductDetail(product.id)"
       >
         <view class="product-image">
-          <image :src="product.image" :alt="product.title" @error="handleImageError($event, product)" class="product-img-el"></image>
+          <image :src="product.image" :alt="product.title" @error="handleImageError($event, product)" class="product-img-el" mode="scaleToFill"></image>
           <view class="product-badge">热销</view>
         </view>
         <view class="product-info">
@@ -77,6 +77,7 @@
 
 <script>
 import { listProduct } from '@/api/app/product'
+import { getToken } from '@/utils/auth'
 import config from '@/config'
 const baseUrl = config.baseUrl
 
@@ -425,6 +426,31 @@ export default {
     
     // 跳转到商品详情
     goToProductDetail(productId) {
+      // 先检查登录状态
+      if (!getToken()) {
+        // 未登录，保存商品ID并跳转到登录页
+        const { setAllowLoginAccess } = require('@/permission')
+        uni.setStorageSync('pendingProductDetail', {
+          productId: productId,
+          fromPage: '/pages/product/list'
+        })
+        
+        uni.showToast({
+          title: '请先登录',
+          icon: 'none',
+          duration: 1500
+        })
+        
+        setTimeout(() => {
+          setAllowLoginAccess(true)
+          uni.navigateTo({
+            url: '/pages/login'
+          })
+        }, 1500)
+        return
+      }
+      
+      // 已登录，正常跳转
       uni.navigateTo({
         url: `/pages/productDetail/productDetail?id=${productId}`
       });

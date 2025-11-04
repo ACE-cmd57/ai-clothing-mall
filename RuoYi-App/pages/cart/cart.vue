@@ -18,18 +18,18 @@
           </view>
 
           <!-- 商品图片 -->
-          <view class="item-image">
+          <view class="item-image" @click="goToProductDetail(item)">
             <image :src="item.appProduct && item.appProduct.neturl ? item.appProduct.neturl : '/static/logo.png'" mode="aspectFill"></image>
           </view>
 
           <!-- 商品信息 -->
-          <view class="item-info">
+          <view class="item-info" @click="goToProductDetail(item)">
             <view class="info-name">{{ item.appProduct ? item.appProduct.productName : '商品名称' }}</view>
-            <view class="info-sku" v-if="item.appProductSku">
-              {{ item.appProductSku.color || '' }}{{ item.appProductSku.color && item.appProductSku.size ? ',' : '' }}{{ item.appProductSku.size || '' }}{{ (item.appProductSku.color || item.appProductSku.size) && item.appProduct && item.appProduct.description ? ',' : '' }}{{ item.appProduct ? item.appProduct.description : '' }}
+            <view class="info-sku" v-if="item.appProductSku && formatSkuSpec(item.appProductSku)">
+              规格：{{ formatSkuSpec(item.appProductSku) }}
             </view>
-            <view class="info-sku" v-else>
-              {{ item.appProduct && item.appProduct.description ? item.appProduct.description : '暂无规格' }}
+            <view class="info-sku" v-else-if="item.skuId">
+              规格：暂无规格信息
             </view>
             <view class="info-bottom">
               <view class="price-box">
@@ -288,6 +288,52 @@ export default {
       uni.switchTab({
         url: '/pages/index'
       })
+    },
+    
+    // 格式化SKU规格信息
+    formatSkuSpec(sku) {
+      if (!sku) {
+        return ''
+      }
+      
+      const parts = []
+      
+      // 解析specInfo JSON
+      if (sku.specInfo) {
+        try {
+          const specInfo = typeof sku.specInfo === 'string' ? JSON.parse(sku.specInfo) : sku.specInfo
+          if (typeof specInfo === 'object') {
+            if (specInfo.color) parts.push(String(specInfo.color))
+            if (specInfo.size) parts.push(String(specInfo.size))
+            if (specInfo.storage) parts.push(String(specInfo.storage))
+            if (specInfo.memory) parts.push(String(specInfo.memory))
+            // 添加其他可能的规格字段
+            Object.keys(specInfo).forEach(key => {
+              if (!['color', 'size', 'storage', 'memory'].includes(key) && specInfo[key]) {
+                parts.push(String(specInfo[key]))
+              }
+            })
+            return parts.join(' / ')
+          }
+        } catch (e) {
+          // 解析失败，使用直接字段
+        }
+      }
+      
+      // 使用直接字段
+      if (sku.color) parts.push(String(sku.color))
+      if (sku.size) parts.push(String(sku.size))
+      
+      return parts.length > 0 ? parts.join(' / ') : '暂无规格'
+    },
+    
+    // 跳转到商品详情
+    goToProductDetail(item) {
+      if (item && item.productId) {
+        uni.navigateTo({
+          url: `/pages/productDetail/productDetail?id=${item.productId}`
+        })
+      }
     }
   }
 }
@@ -411,6 +457,8 @@ export default {
   font-size: 12px;
   color: #999;
   margin-top: 4px;
+  line-height: 16px;
+  min-height: 16px;
 }
 
 .info-bottom {

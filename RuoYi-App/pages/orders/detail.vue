@@ -319,6 +319,37 @@ export default {
       return true
     },
     
+    // 格式化SKU规格信息
+    formatSkuSpec(skuSpec) {
+      if (!skuSpec || skuSpec === '') {
+        return ''
+      }
+      
+      // 如果是JSON字符串，解析并格式化
+      try {
+        const specObj = typeof skuSpec === 'string' ? JSON.parse(skuSpec) : skuSpec
+        if (typeof specObj === 'object') {
+          const parts = []
+          if (specObj.color) parts.push(String(specObj.color))
+          if (specObj.size) parts.push(String(specObj.size))
+          if (specObj.storage) parts.push(String(specObj.storage))
+          if (specObj.memory) parts.push(String(specObj.memory))
+          // 添加其他可能的规格字段
+          Object.keys(specObj).forEach(key => {
+            if (!['color', 'size', 'storage', 'memory'].includes(key) && specObj[key]) {
+              parts.push(String(specObj[key]))
+            }
+          })
+          return parts.join(' / ')
+        }
+      } catch (e) {
+        // 如果不是JSON，直接返回字符串
+      }
+      
+      // 如果不是JSON格式，直接返回
+      return String(skuSpec)
+    },
+    
     // 处理图片URL
     processImageUrl(imageUrl) {
       if (!imageUrl || imageUrl === '/static/logo.png') {
@@ -342,13 +373,21 @@ export default {
         
         // 处理商品列表数据，映射字段名并处理图片URL
         const products = (data.items && data.items.length > 0) 
-          ? data.items.map(item => ({
-              image: this.processImageUrl(item.productImage),
-              name: item.productName || '未知商品',
-              spec: item.skuSpec || '',
-              price: item.unitPrice || '0.00',
-              quantity: item.quantity || 0
-            }))
+          ? data.items.map(item => {
+              // 处理商品图片URL（如果是多个图片，取第一个）
+              let imageUrl = item.productImage || '/static/logo.png'
+              if (imageUrl && imageUrl.includes(',')) {
+                imageUrl = imageUrl.split(',')[0].trim()
+              }
+              
+              return {
+                image: this.processImageUrl(imageUrl),
+                name: item.productName || '未知商品',
+                spec: this.formatSkuSpec(item.skuSpec || item.specInfo || ''),
+                price: item.unitPrice || item.price || '0.00',
+                quantity: item.quantity || item.count || 0
+              }
+            })
           : []
         
         // 计算商品总金额

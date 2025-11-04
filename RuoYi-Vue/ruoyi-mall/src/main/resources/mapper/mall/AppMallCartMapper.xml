@@ -8,7 +8,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="cartId"    column="cart_id"    />
         <result property="userId"    column="user_id"    />
         <result property="productId"    column="product_id"    />
-        <result property="skuId"    column="sku_id"    />
+        <result property="skuId"    column="cart_sku_id"    />
         <result property="count"    column="count"    />
         <result property="price"    column="price"    />
         <result property="amount"    column="amount"    />
@@ -25,13 +25,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         </association>
 
         <association property="appMallProductSku" javaType="AppMallProductSku" column="sku_id">
+            <result property="skuId" column="sku_id"/>
+            <result property="specInfo" column="spec_info"/>
             <result property="color" column="color"/>
             <result property="size" column="size"/>
         </association>
     </resultMap>
 
     <sql id="selectAppMallCartVo">
-        select c.*,p.product_name,p.neturl,p.description,ps.color,ps.size from mall_cart c left join mall_product p on c.product_id=p.product_id left join mall_product_sku ps on c.sku_id=ps.sku_id
+        select c.cart_id,c.user_id,c.product_id,c.sku_id as cart_sku_id,c.count,c.price,c.amount,
+               c.del_flag,c.create_by,c.create_time,c.update_by,c.update_time,
+               p.product_name,p.neturl,p.description,
+               ps.sku_id,ps.spec_info,ps.color,ps.size 
+        from mall_cart c 
+        left join mall_product p on c.product_id=p.product_id 
+        left join mall_product_sku ps on c.sku_id=ps.sku_id
     </sql>
 
     <select id="selectAppMallCartList" parameterType="AppMallCart" resultMap="AppMallCartResult">
@@ -49,6 +57,16 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectAppMallCartByCartId" parameterType="Long" resultMap="AppMallCartResult">
         <include refid="selectAppMallCartVo"/>
         where cart_id = #{cartId}
+    </select>
+
+    <select id="selectAppMallCartByUserAndProductAndSku" parameterType="AppMallCart" resultMap="AppMallCartResult">
+        <include refid="selectAppMallCartVo"/>
+        where c.user_id = #{userId} 
+        and c.product_id = #{productId}
+        <if test="skuId != null">and c.sku_id = #{skuId}</if>
+        <if test="skuId == null">and (c.sku_id IS NULL OR c.sku_id = 0)</if>
+        and (c.del_flag = '0' OR c.del_flag IS NULL)
+        limit 1
     </select>
 
     <insert id="insertAppMallCart" parameterType="AppMallCart" useGeneratedKeys="true" keyProperty="cartId">

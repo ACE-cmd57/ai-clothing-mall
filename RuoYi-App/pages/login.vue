@@ -204,6 +204,18 @@ export default {
         
         // 延迟执行跳转，确保所有状态都已正确更新
         setTimeout(() => {
+          // 优先检查商品详情页的待返回信息
+          const pendingProductDetail = uni.getStorageSync('pendingProductDetail')
+          if (pendingProductDetail && pendingProductDetail.productId) {
+            // 清除待返回商品详情标记
+            uni.removeStorageSync('pendingProductDetail')
+            // 跳转到商品详情页
+            uni.navigateTo({
+              url: `/pages/productDetail/productDetail?id=${pendingProductDetail.productId}`
+            })
+            return
+          }
+          
           // 检查是否有待返回的页面（如从AI聊天页跳转过来）
           const pendingPage = uni.getStorageSync('pendingPage')
           if (pendingPage) {

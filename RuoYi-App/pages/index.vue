@@ -388,6 +388,31 @@ export default {
     },
     // 商品卡点击跳转详情
     goToProductDetail(id) {
+      // 先检查登录状态
+      if (!getToken()) {
+        // 未登录，保存商品ID并跳转到登录页
+        const { setAllowLoginAccess } = require('@/permission')
+        uni.setStorageSync('pendingProductDetail', {
+          productId: id,
+          fromPage: '/pages/index'
+        })
+        
+        uni.showToast({
+          title: '请先登录',
+          icon: 'none',
+          duration: 1500
+        })
+        
+        setTimeout(() => {
+          setAllowLoginAccess(true)
+          uni.navigateTo({
+            url: '/pages/login'
+          })
+        }, 1500)
+        return
+      }
+      
+      // 已登录，正常跳转
       uni.navigateTo({
         url: `/pages/productDetail/productDetail?id=${id}`
       });
@@ -1174,7 +1199,7 @@ body {
 .product-image img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill;
   transition: transform 0.5s;
 }
 

@@ -39,7 +39,6 @@ public class AppMallProductSkuController extends BaseController
     /**
      * 查询商品SKU列表
      */
-    @Anonymous
     @PreAuthorize("@ss.hasPermi('mall:sku:list')")
     @GetMapping("/list")
     public TableDataInfo list(AppMallProductSku appMallProductSku)

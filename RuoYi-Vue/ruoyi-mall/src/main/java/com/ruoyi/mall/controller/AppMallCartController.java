@@ -16,6 +16,7 @@ import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.enums.BusinessType;
+import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.mall.domain.AppMallCart;
 import com.ruoyi.mall.service.IAppMallCartService;
 import com.ruoyi.common.utils.poi.ExcelUtil;
@@ -77,6 +78,9 @@ public class AppMallCartController extends BaseController
     @PostMapping
     public AjaxResult add(@RequestBody AppMallCart appMallCart)
     {
+        // 自动设置当前用户ID（防止前端传入错误的用户ID）
+        Long userId = SecurityUtils.getUserId();
+        appMallCart.setUserId(userId);
         return toAjax(appCartService.insertAppMallCart(appMallCart));
     }
 

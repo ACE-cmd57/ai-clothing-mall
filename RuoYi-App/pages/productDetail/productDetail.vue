@@ -25,7 +25,7 @@
 		<view class="product-info">
 			<text class="product-price">¥{{ selectedSku ? (selectedSku.salePrice || selectedSku.price || productDetail.price) : productDetail.price }}</text>
 			<text class="product-name">{{ productDetail.name }}</text>
-			<text class="product-sales">销量 {{ productDetail.sales }} | 库存 {{ selectedSku ? (selectedSku.stock || 0) : productDetail.stock }}</text>
+			<text class="product-sales">库存 {{ selectedSku ? (selectedSku.stock || 0) : productDetail.stock }}</text>
 			
 			<!-- 规格信息展示 -->
 			<view class="specs-display" v-if="skuList.length > 0" @click="openSkuSelector">
@@ -103,7 +103,7 @@
 						<text class="sku-option-title">数量</text>
 						<view class="quantity-selector">
 							<view class="quantity-btn" @click="tempDecreaseQuantity">-</view>
-							<text class="quantity-value">{{ tempQuantity }}</text>
+							<input class="quantity-input" type="number" v-model.number="tempQuantity" @blur="tempUpdateQuantity" />
 							<view class="quantity-btn" @click="tempIncreaseQuantity">+</view>
 						</view>
 					</view>
@@ -127,6 +127,10 @@
 				<view class="icon-item" @click="goToCart">
 					<image src="/static/images/tabbar/gwc.png" class="bar-icon"></image>
 					<text>购物车</text>
+				</view>
+				<view class="icon-item" @click="goToAITryOn">
+					<image src="/static/images/icon/ai-try.svg" class="bar-icon"></image>
+					<text>AI试衣</text>
 				</view>
 			</view>
 			<view class="bottom-right">
@@ -153,11 +157,10 @@
 				isNavigating: false, // 是否正在导航中，防止重复点击
 				productDetail: {
 					id: '',
-					name: '商品详情加载中...',
-					price: '0.00',
-					sales: 0,
-					stock: 0,
-					description: '暂无商品描述'
+				name: '商品详情加载中...',
+				price: '0.00',
+				stock: 0,
+				description: '暂无商品描述'
 				},
 				productImages: [],
 				// SKU相关
@@ -318,7 +321,6 @@
 						id: product.id || product.productId || '',
 						name: product.name || product.productName || '商品名称',
 						price: priceNumber.toFixed(2),
-						sales: product.sales || product.totalSales || 0,
 						stock: product.stock || product.totalStock || 0,
 						description: product.description || '暂无商品描述'
 					}
@@ -639,7 +641,31 @@
 			},
 			// 临时增加数量
 			tempIncreaseQuantity() {
-				this.tempQuantity++
+				const maxStock = this.tempSelectedSku ? (this.tempSelectedSku.stock || 0) : (this.productDetail.stock || 0)
+				if (this.tempQuantity < maxStock) {
+					this.tempQuantity++
+				} else {
+					uni.showToast({
+						title: `库存不足，最多可购买${maxStock}件`,
+						icon: 'none'
+					})
+				}
+			},
+			// 临时更新数量（手动输入时）
+			tempUpdateQuantity() {
+				let quantity = parseInt(this.tempQuantity)
+				if (isNaN(quantity) || quantity < 1) {
+					quantity = 1
+				}
+				const maxStock = this.tempSelectedSku ? (this.tempSelectedSku.stock || 0) : (this.productDetail.stock || 0)
+				if (quantity > maxStock) {
+					quantity = maxStock
+					uni.showToast({
+						title: `库存不足，最多可购买${maxStock}件`,
+						icon: 'none'
+					})
+				}
+				this.tempQuantity = quantity
 			},
 			
 			// 检查临时尺码是否可用
@@ -1253,6 +1279,46 @@
 			},
 			goToCart() {
 				uni.switchTab({ url: '/pages/cart/cart' })
+			},
+			// 跳转到AI试衣页面，并传递当前商品信息
+			goToAITryOn() {
+				// 获取当前商品的图片URL
+				const productImage = this.productImages && this.productImages.length > 0 
+					? this.productImages[0] 
+					: '/static/logo.png'
+				
+				// 获取商品名称
+				const productName = this.productDetail.name || '商品'
+				
+				// 判断是上衣还是下装（根据商品名称关键词）
+				const name = productName.toLowerCase()
+				let clothType = 'top' // 默认上衣
+				if (name.includes('下装') || name.includes('裤子') || name.includes('裙') ||
+					name.includes('短裤') || name.includes('长裤') || name.includes('牛仔裤')) {
+					clothType = 'bottom'
+				}
+				
+				// 构建跳转URL，传递商品信息
+				const url = `/pages/aitryon/index?productId=${this.productId}&productImage=${encodeURIComponent(productImage)}&productName=${encodeURIComponent(productName)}&clothType=${clothType}`
+				
+				uni.navigateTo({
+					url: url,
+					success: () => {
+						console.log('跳转到AI试衣页面成功，商品信息:', {
+							productId: this.productId,
+							productImage: productImage,
+							productName: productName,
+							clothType: clothType
+						})
+					},
+					fail: (err) => {
+						console.error('跳转到AI试衣页面失败:', err)
+						uni.showToast({
+							title: '跳转失败，请重试',
+							icon: 'none'
+						})
+					}
+				})
 			}
 		}
 	}
@@ -1505,14 +1571,15 @@
 	border-top: 1rpx solid #f0f0f0;
 	display: flex;
 	align-items: center;
-	padding: 0 20rpx;
+	padding: 0 10rpx;
 	z-index: 100;
 }
 
 .bottom-left {
 	display: flex;
 	align-items: center;
-	width: 30%;
+	width: auto;
+	min-width: 200rpx;
 }
 
 .icon-item {
@@ -1531,7 +1598,7 @@
 .bottom-right {
 	display: flex;
 	align-items: center;
-	width: 70%;
+	flex: 1;
 	justify-content: flex-end;
 }
 
@@ -1685,12 +1752,17 @@
 	background-color: #fff;
 }
 
-.quantity-value {
-	min-width: 80rpx;
+.quantity-input {
+	width: 60rpx;
+	height: 60rpx;
 	text-align: center;
 	font-size: 28rpx;
 	color: #333;
-	margin: 0 20rpx;
+	margin: 0 10rpx;
+	border: none;
+	outline: none;
+	background-color: transparent;
+	padding: 0;
 }
 
 .sku-popup-footer {

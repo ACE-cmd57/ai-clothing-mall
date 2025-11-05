@@ -69,7 +69,7 @@
             <image :src="product.image" class="product-image" mode="aspectFill"></image>
             <view class="product-info">
               <text class="product-name">{{ product.name }}</text>
-              <text class="product-spec">{{ product.spec }}</text>
+              <text class="product-spec" v-if="product.spec && product.spec.trim() !== ''">规格：{{ product.spec }}</text>
               <view class="product-price-qty">
                 <text class="product-price">¥{{ product.price }}</text>
                 <text class="product-quantity">x{{ product.quantity }}</text>
@@ -282,9 +282,19 @@ export default {
       return
     }
     
-    if (options.id) {
-      this.orderId = options.id
+    // 支持 id 和 orderId 两种参数名
+    const orderId = options.id || options.orderId
+    if (orderId) {
+      this.orderId = orderId
       this.loadOrderDetail()
+    } else {
+      uni.showToast({
+        title: '订单ID不存在',
+        icon: 'none'
+      })
+      setTimeout(() => {
+        uni.navigateBack()
+      }, 1500)
     }
     // 保存来源标签页信息，用于返回时定位
     if (options.fromTab !== undefined) {
@@ -365,25 +375,43 @@ export default {
     
     // 加载订单详情
     async loadOrderDetail() {
+      if (!this.orderId) {
+        uni.showToast({
+          title: '订单ID不存在',
+          icon: 'none'
+        })
+        return
+      }
+      
       uni.showLoading({ title: '加载中...' })
       
       try {
+        console.log('加载订单详情，订单ID:', this.orderId)
         const res = await getOrderDetail(this.orderId)
+        console.log('订单详情接口返回:', res)
+        
         const data = res.data || res
+        console.log('订单详情数据:', data)
         
         // 处理商品列表数据，映射字段名并处理图片URL
+        console.log('订单商品列表原始数据:', data.items)
         const products = (data.items && data.items.length > 0) 
           ? data.items.map(item => {
+              console.log('处理商品项:', item)
               // 处理商品图片URL（如果是多个图片，取第一个）
               let imageUrl = item.productImage || '/static/logo.png'
               if (imageUrl && imageUrl.includes(',')) {
                 imageUrl = imageUrl.split(',')[0].trim()
               }
               
+              // 尝试多种可能的字段名
+              const skuSpecValue = item.skuSpec || item.specInfo || item.spec || ''
+              const formattedSpec = this.formatSkuSpec(skuSpecValue)
+              
               return {
                 image: this.processImageUrl(imageUrl),
                 name: item.productName || '未知商品',
-                spec: this.formatSkuSpec(item.skuSpec || item.specInfo || ''),
+                spec: formattedSpec,
                 price: item.unitPrice || item.price || '0.00',
                 quantity: item.quantity || item.count || 0
               }
@@ -513,18 +541,60 @@ export default {
     // 返回
     // 返回订单列表页（如果有来源标签页，则返回到对应的标签页）
     goBack() {
-      if (this.fromTab !== null) {
-        // 如果有来源标签页信息，返回到订单列表页并定位到对应标签
-        uni.navigateBack({
-          success: () => {
-            // 返回成功后，通过事件总线通知订单列表页切换到对应标签
-            uni.$emit('switchOrderTab', this.fromTab)
-          }
-        })
+      // 检查是否有上一页可以返回
+      const pages = getCurrentPages()
+      if (pages.length > 1) {
+        // 有上一页，使用 navigateBack
+        if (this.fromTab !== null) {
+          // 如果有来源标签页信息，返回到订单列表页并定位到对应标签
+          uni.navigateBack({
+            delta: 1,
+            success: () => {
+              // 返回成功后，通过事件总线通知订单列表页切换到对应标签
+              setTimeout(() => {
+                uni.$emit('switchOrderTab', this.fromTab)
+              }, 100)
+            },
+            fail: (err) => {
+              console.error('返回失败:', err)
+              // 如果返回失败，尝试跳转到订单列表页
+              this.fallbackToOrderList()
+            }
+          })
+        } else {
+          // 否则直接返回
+          uni.navigateBack({
+            delta: 1,
+            fail: (err) => {
+              console.error('返回失败:', err)
+              // 如果返回失败，尝试跳转到订单列表页
+              this.fallbackToOrderList()
+            }
+          })
+        }
       } else {
-        // 否则直接返回
-        uni.navigateBack()
+        // 没有上一页，跳转到订单列表页
+        this.fallbackToOrderList()
       }
+    },
+    
+    // 回退到订单列表页（当无法返回时使用）
+    fallbackToOrderList() {
+      uni.redirectTo({
+        url: '/pages/orders/index',
+        fail: () => {
+          // 如果 redirectTo 也失败，尝试使用 switchTab（如果订单列表是 tabBar）
+          uni.switchTab({
+            url: '/pages/mine/index',
+            fail: () => {
+              // 最后的回退方案：跳转到首页
+              uni.switchTab({
+                url: '/pages/index'
+              })
+            }
+          })
+        }
+      })
     },
     
     // 查看物流
@@ -569,13 +639,20 @@ export default {
               uni.showLoading({ title: '取消中...' })
               await cancelOrderApi(this.orderId)
               uni.hideLoading()
+              
+              // 重新加载订单详情，更新订单状态
+              await this.loadOrderDetail()
+              
               uni.showToast({
                 title: '订单已取消',
-                icon: 'success'
+                icon: 'success',
+                duration: 2000
               })
+              
+              // 延迟返回，使用 goBack 方法确保正确处理来源标签页
               setTimeout(() => {
-                uni.navigateBack()
-              }, 1500)
+                this.goBack()
+              }, 2000)
             } catch (error) {
               uni.hideLoading()
               uni.showToast({

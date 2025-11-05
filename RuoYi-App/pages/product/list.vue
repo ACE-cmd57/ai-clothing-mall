@@ -28,10 +28,6 @@
           {{ sortType === 'price' ? (sortDirection === 'asc' ? '↑' : '↓') : '' }}
         </text>
       </view>
-      <view class="filter-item" :class="{ active: sortType === 'sales' }" @click="sortType = 'sales'; sortDirection = 'desc'; page = 1; loadProducts();">
-        销量 
-        <text class="sort-icon">{{ sortType === 'sales' ? '↓' : '' }}</text>
-      </view>
       <view class="filter-item" :class="{ active: sortType === 'newest' }" @click="sortType = 'newest'; sortDirection = 'desc'; page = 1; loadProducts();">
         新品 
         <text class="sort-icon">{{ sortType === 'newest' ? '↓' : '' }}</text>
@@ -373,14 +369,6 @@ export default {
         this.showSortOptions = false;
       },
       
-      // 设置销量排序
-      setSalesSort() {
-        this.sortType = 'sales';
-        this.sortDirection = 'desc'; // 销量默认降序
-        this.page = 1;
-        this.loadProducts();
-        this.showSortOptions = false;
-      },
       
       // 设置新品排序
       setNewestSort() {

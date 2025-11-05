@@ -150,12 +150,13 @@ export default {
     // 切换编辑模式
     toggleEdit() {
       this.isEdit = !this.isEdit
-      // 退出编辑模式时取消所有选中
-      if (!this.isEdit) {
-        this.cartList.forEach(item => {
-          item.checked = false
-        })
-      }
+      // 退出编辑模式时保留选中状态（如果用户已经选择了商品，可以继续结算）
+      // 如果需要清空选中状态，可以取消下面的注释
+      // if (!this.isEdit) {
+      //   this.cartList.forEach(item => {
+      //     item.checked = false
+      //   })
+      // }
     },
 
     // 切换单个商品选中状态
@@ -171,6 +172,7 @@ export default {
         item.checked = checked
       })
       this.$forceUpdate()
+      console.log('全选状态:', checked, '已选中数量:', this.checkedCount)
     },
 
     // 减少数量
@@ -276,9 +278,33 @@ export default {
         })
       } else {
         // 去结算
-        const cartIds = checkedItems.map(item => item.cartId).join(',')
+        // 确保所有选中的商品都有有效的cartId
+        const validCartIds = checkedItems
+          .filter(item => item.cartId)
+          .map(item => item.cartId)
+        
+        if (validCartIds.length === 0) {
+          uni.showToast({
+            title: '所选商品无效，请重新选择',
+            icon: 'none'
+          })
+          return
+        }
+        
+        const cartIds = validCartIds.join(',')
+        console.log('跳转到订单确认页，购物车ID:', cartIds)
         uni.navigateTo({
-          url: `/pages/order/confirm?cartIds=${cartIds}`
+          url: `/pages/order/confirm?cartIds=${cartIds}`,
+          success: () => {
+            console.log('跳转成功')
+          },
+          fail: (err) => {
+            console.error('跳转失败:', err)
+            uni.showToast({
+              title: '跳转失败，请重试',
+              icon: 'none'
+            })
+          }
         })
       }
     },
@@ -623,6 +649,8 @@ export default {
 }
 
 .settle-btn.disabled {
-  background-color: #ffcccc;
+  background-color: #ccc;
+  color: #999;
+  cursor: not-allowed;
 }
 </style>

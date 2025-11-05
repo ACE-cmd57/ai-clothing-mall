@@ -113,4 +113,21 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             #{skuId}
         </foreach>
     </delete>
+
+    <!-- 减少SKU库存（原子操作，库存不足时不更新） -->
+    <update id="decreaseStock">
+        update mall_product_sku
+        set stock = stock - #{count},
+            update_time = now()
+        where sku_id = #{skuId}
+        and stock >= #{count}
+    </update>
+
+    <!-- 增加SKU库存（恢复库存） -->
+    <update id="increaseStock">
+        update mall_product_sku
+        set stock = stock + #{count},
+            update_time = now()
+        where sku_id = #{skuId}
+    </update>
 </mapper>

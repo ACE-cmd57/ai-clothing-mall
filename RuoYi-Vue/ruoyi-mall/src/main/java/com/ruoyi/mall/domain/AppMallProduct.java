@@ -56,9 +56,6 @@ public class AppMallProduct extends BaseEntity
     /** 库存总量（SKU库存汇总） */
     private Long totalStock;
 
-    /** 总销量（预留，暂无订单表时为0） */
-    private Long totalSales;
-
     public void setProductId(String productId) 
     {
         this.productId = productId;
@@ -147,9 +144,6 @@ public class AppMallProduct extends BaseEntity
     public void setTotalStock(Long totalStock) { this.totalStock = totalStock; }
     public Long getTotalStock() { return totalStock; }
 
-    public void setTotalSales(Long totalSales) { this.totalSales = totalSales; }
-    public Long getTotalSales() { return totalSales; }
-
     @Override
     public String toString() {
         return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
@@ -164,7 +158,6 @@ public class AppMallProduct extends BaseEntity
             .append("salePrice", getSalePrice())
             .append("oldPrice", getOldPrice())
             .append("totalStock", getTotalStock())
-            .append("totalSales", getTotalSales())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())
             .append("updateBy", getUpdateBy())

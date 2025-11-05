@@ -351,12 +351,26 @@ export default {
           // 跳转到订单详情页
           setTimeout(() => {
             // 从返回的数据中获取订单ID
+            console.log('创建订单成功，返回数据:', res)
             const orderId = res.data || res.orderId || (res.data && res.data.orderId)
+            console.log('提取的订单ID:', orderId)
+            
             if (orderId) {
               uni.redirectTo({
-                url: `/pages/orders/detail?orderId=${orderId}`
+                url: `/pages/orders/detail?orderId=${orderId}`,
+                success: () => {
+                  console.log('跳转到订单详情页成功，订单ID:', orderId)
+                },
+                fail: (err) => {
+                  console.error('跳转到订单详情页失败:', err)
+                  uni.showToast({
+                    title: '跳转失败',
+                    icon: 'none'
+                  })
+                }
               })
             } else {
+              console.warn('订单ID不存在，跳转到订单列表')
               // 如果没有返回订单ID，跳转到订单列表
               uni.redirectTo({
                 url: '/pages/orders/index'

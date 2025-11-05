@@ -84,7 +84,9 @@
     <!-- 热门商品（分页刷新） -->
     <div class="section-title">
       热门商品
-      <a class="change-batch" @click="changeHotBatch">换一批 <i class="fas fa-sync-alt"></i></a>
+      <a class="change-batch" @click.stop="changeHotBatch" :class="{ 'refreshing': isRefreshingHot }">
+        <i class="fas fa-sync-alt" :class="{ 'rotating': isRefreshingHot }"></i> 换一批
+      </a>
     </div>
     <div class="product-grid">
       <div 
@@ -109,6 +111,24 @@
     </div>
     
     </div> <!-- 主要内容结束 -->
+    
+    <!-- AI换衣浮动图标 -->
+    <view 
+      class="ai-tryon-float" 
+      v-if="showAITryOnIcon"
+      :style="{ right: aiIconPosition.right + 'rpx', bottom: aiIconPosition.bottom + 'rpx' }"
+      @touchstart="onAiIconTouchStart"
+      @touchmove="onAiIconTouchMove"
+      @touchend="onAiIconTouchEnd"
+    >
+      <view class="ai-float-close" @click.stop="closeAITryOnIcon">×</view>
+      <view class="ai-float-content" @click="goToAITryOn">
+        <view class="ai-float-icon-wrapper">
+          <image src="/static/AI.png" class="ai-float-icon" mode="aspectFit"></image>
+        </view>
+        <view class="ai-float-text">AI换衣</view>
+      </view>
+    </view>
   </div>
 </template>
 
@@ -145,9 +165,34 @@ export default {
       allHotProducts: [], // 保存所有已获取的热门商品数据
       hotProductTotal: 0, // 热门商品总数
       hotProductIndex: 0, // 当前循环获取的起始索引
+      isRefreshingHot: false, // 是否正在刷新热门商品
+      showAITryOnIcon: true, // 是否显示AI换衣图标
+      aiIconPosition: {
+        right: 20, // 距离右边的距离（rpx）
+        bottom: 200 // 距离底部的距离（rpx）
+      },
+      aiIconDrag: {
+        isDragging: false, // 是否正在拖动
+        startX: 0, // 触摸开始的X坐标
+        startY: 0, // 触摸开始的Y坐标
+        startRight: 0, // 拖动开始时的right值
+        startBottom: 0 // 拖动开始时的bottom值
+      }
     }
   },
   mounted() {
+    // 检查是否已关闭AI换衣图标
+    const closed = uni.getStorageSync('aiTryOnIconClosed')
+    if (closed) {
+      this.showAITryOnIcon = false
+    }
+    
+    // 恢复图标位置
+    const savedPosition = uni.getStorageSync('aiTryOnIconPosition')
+    if (savedPosition) {
+      this.aiIconPosition = savedPosition
+    }
+    
     this.initializePage();
     this.loadHotProducts();
     this.autoSlide = setInterval(() => {
@@ -180,6 +225,111 @@ export default {
     /**
      * 跳转到AI智能对话页面
      */
+    // 跳转到AI换衣页面
+    goToAITryOn() {
+      // 如果正在拖动，不执行跳转
+      if (this.aiIconDrag.isDragging) {
+        return
+      }
+      uni.navigateTo({
+        url: '/pages/aitryon/index'
+      })
+    },
+    
+    // 关闭AI换衣图标
+    closeAITryOnIcon() {
+      this.showAITryOnIcon = false
+      // 保存关闭状态到本地存储
+      uni.setStorageSync('aiTryOnIconClosed', true)
+    },
+    
+    // AI图标拖动开始
+    onAiIconTouchStart(e) {
+      // 阻止事件冒泡和默认行为，防止页面滚动
+      e.stopPropagation()
+      e.preventDefault()
+      
+      if (e.touches.length > 0) {
+        const touch = e.touches[0]
+        this.aiIconDrag.isDragging = false
+        this.aiIconDrag.startX = touch.clientX
+        this.aiIconDrag.startY = touch.clientY
+        this.aiIconDrag.startRight = this.aiIconPosition.right
+        this.aiIconDrag.startBottom = this.aiIconPosition.bottom
+      }
+    },
+    
+    // AI图标拖动中
+    onAiIconTouchMove(e) {
+      // 阻止事件冒泡和默认行为，防止页面滚动
+      e.stopPropagation()
+      e.preventDefault()
+      
+      if (e.touches.length > 0) {
+        const touch = e.touches[0]
+        // 计算触摸点移动的距离（px）
+        const deltaX = touch.clientX - this.aiIconDrag.startX
+        const deltaY = touch.clientY - this.aiIconDrag.startY
+        
+        // 如果移动距离超过5px，认为是拖动
+        if (Math.abs(deltaX) > 5 || Math.abs(deltaY) > 5) {
+          this.aiIconDrag.isDragging = true
+        }
+        
+        if (this.aiIconDrag.isDragging) {
+          // 获取系统信息，计算屏幕尺寸
+          const systemInfo = uni.getSystemInfoSync()
+          const windowWidth = systemInfo.windowWidth
+          const windowHeight = systemInfo.windowHeight
+          
+          // 将px转换为rpx（通常1rpx = windowWidth / 750）
+          const rpxRatio = windowWidth / 750
+          
+          // 计算新位置（px转rpx）
+          // right: 向右拖动时（deltaX为正），right减少（负数），所以是减号
+          // bottom: 向下拖动时（deltaY为正），bottom减少（负数），所以是减号
+          let newRight = this.aiIconDrag.startRight - (deltaX / rpxRatio)
+          let newBottom = this.aiIconDrag.startBottom - (deltaY / rpxRatio)
+          
+          // 允许拖动到屏幕外，但保留最小边距，确保至少部分可见
+          const iconWidth = 90 // 图标宽度90rpx
+          const iconHeight = 90 // 图标高度90rpx
+          const minVisible = 30 // 至少保留30rpx可见
+          
+          // 允许部分移出屏幕，但至少保留一小部分可见
+          const maxRight = (windowWidth / rpxRatio) + iconWidth - minVisible
+          const maxBottom = (windowHeight / rpxRatio) + iconHeight - minVisible
+          const minRight = -iconWidth + minVisible
+          const minBottom = -iconHeight + minVisible
+          
+          newRight = Math.max(minRight, Math.min(newRight, maxRight))
+          newBottom = Math.max(minBottom, Math.min(newBottom, maxBottom))
+          
+          this.aiIconPosition.right = newRight
+          this.aiIconPosition.bottom = newBottom
+        }
+      }
+    },
+    
+    // AI图标拖动结束
+    onAiIconTouchEnd(e) {
+      // 阻止事件冒泡，防止触发页面点击事件
+      e.stopPropagation()
+      
+      if (this.aiIconDrag.isDragging) {
+        // 阻止默认行为
+        e.preventDefault()
+        // 保存位置到本地存储
+        uni.setStorageSync('aiTryOnIconPosition', this.aiIconPosition)
+        // 延迟重置拖动状态，避免触发点击事件
+        setTimeout(() => {
+          this.aiIconDrag.isDragging = false
+        }, 100)
+      } else {
+        this.aiIconDrag.isDragging = false
+      }
+    },
+    
     goToAIMessage() {
       uni.navigateTo({
         url: '/pages/aimessage/index',
@@ -285,7 +435,6 @@ export default {
       });
       
       // 这里可以调用实际的购物车API
-      console.log('添加到购物车:', product);
     },
     toggleWishlist(product, productType, index) {
       const newProduct = {...product, isWishlisted: !product.isWishlisted};
@@ -302,8 +451,8 @@ export default {
       try {
         // 分类：接口获取
         await this.fetchCategories();
-        // 热门商品: 调用listProduct按销量倒序，取前4条
-        const query = { pageNum: 1, pageSize: 4, sortType: 'sales', sortDirection: 'desc' };
+        // 热门商品: 调用listProduct按新品倒序，取前4条
+        const query = { pageNum: 1, pageSize: 4, sortType: 'newest', sortDirection: 'desc' };
         const { rows } = await listProduct(query);
         this.featuredProducts = (rows || []).map(prod => {
           const rawPrice = prod.price != null ? prod.price : (prod.currentPrice != null ? prod.currentPrice : 0)
@@ -326,7 +475,6 @@ export default {
         this.animatePageElements();
         this.isLoading = false;
       } catch (error) {
-        console.error('页面初始化失败:', error);
         this.isLoading = false;
         uni.showToast({
           title: '加载失败，请重试', icon: 'none', duration: 2000
@@ -383,7 +531,6 @@ export default {
         
         uni.setStorageSync('userActions', userActions);
       } catch (error) {
-        console.log('记录用户行为失败:', error);
       }
     },
     // 商品卡点击跳转详情
@@ -422,7 +569,7 @@ export default {
         // 如果 allHotProducts 为空，说明是首次加载，需要从API获取数据
         if (this.allHotProducts.length === 0) {
           // 获取第一页数据，pageSize 设置为较大的值以确保获取足够的数据
-          const query = { pageNum: 1, pageSize: 100, sortType: 'sales', sortDirection: 'desc', status: 0 };
+          const query = { pageNum: 1, pageSize: 100, sortType: 'newest', sortDirection: 'desc', status: 0 };
           const response = await listProduct(query);
           const { rows, total } = response || {};
           
@@ -452,12 +599,12 @@ export default {
         this.getHotProductsFromCache();
         
       } catch (error) {
-        console.error('热门商品加载失败:', error);
         uni.showToast({ title: '热门商品加载失败', icon: 'none'});
         // 如果API失败，尝试从缓存中获取
         if (this.allHotProducts.length > 0) {
           this.getHotProductsFromCache();
         }
+        throw error; // 重新抛出错误，以便调用者处理
       }
     },
     
@@ -469,18 +616,35 @@ export default {
       }
       
       const result = [];
-      const startIndex = this.hotProductIndex;
+      // 确保索引是有效的，使用当前保存的索引
+      const currentIndex = Number(this.hotProductIndex) || 0;
+      const totalProducts = this.allHotProducts.length;
+      const pageSize = this.hotPageSize;
+      const startIndex = currentIndex % totalProducts;
       
       // 循环获取 hotPageSize 条数据
-      for (let i = 0; i < this.hotPageSize; i++) {
-        const index = (startIndex + i) % this.allHotProducts.length;
+      for (let i = 0; i < pageSize && i < totalProducts; i++) {
+        const index = (startIndex + i) % totalProducts;
         result.push(this.allHotProducts[index]);
       }
       
       this.newProducts = result;
       
-      // 更新下一次的起始索引（如果超过总数，从头开始）
-      this.hotProductIndex = (startIndex + this.hotPageSize) % this.allHotProducts.length;
+      // 更新下一次的起始索引
+      let nextIndex;
+      if (totalProducts <= pageSize) {
+        // 如果总数小于等于每批数量，每次移动1个位置，避免重复
+        nextIndex = (startIndex + 1) % totalProducts;
+      } else {
+        // 正常情况，移动hotPageSize个位置
+        nextIndex = (startIndex + pageSize) % totalProducts;
+      }
+      
+      // 直接赋值更新索引
+      this.hotProductIndex = nextIndex;
+      
+      // 强制Vue更新视图
+      this.$forceUpdate();
     },
     onImgError(e) {
       if (e && e.target && e.target.src !== '/static/logo.png') {
@@ -488,13 +652,26 @@ export default {
       }
     },
     changeHotBatch() {
+      // 防止重复点击
+      if (this.isRefreshingHot) {
+        return;
+      }
+      
+      this.isRefreshingHot = true;
+      
       // 换一批：从缓存数据中获取下一批数据（循环获取）
       // 如果缓存为空，先加载数据
       if (this.allHotProducts.length === 0) {
-        this.loadHotProducts();
+        this.loadHotProducts().finally(() => {
+          this.isRefreshingHot = false;
+        });
       } else {
         // 直接从缓存中获取下一批数据
         this.getHotProductsFromCache();
+        // 添加短暂延迟，让用户看到刷新效果
+        setTimeout(() => {
+          this.isRefreshingHot = false;
+        }, 300);
       }
     }
   }
@@ -767,6 +944,34 @@ body {
 
 .section-title a:hover i.fa-sync-alt {
   transform: rotate(180deg);
+}
+
+.change-batch {
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.3s ease;
+}
+
+.change-batch:active {
+  opacity: 0.7;
+}
+
+.change-batch i.rotating {
+  animation: rotate 0.8s linear infinite;
+}
+
+@keyframes rotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.change-batch.refreshing {
+  pointer-events: none;
+  opacity: 0.6;
 }
 
 /* 横向分类 */
@@ -1413,6 +1618,96 @@ body {
   
   .current-price {
     font-size: 12px;
+  }
+}
+
+/* AI换衣浮动图标 */
+.ai-tryon-float {
+  position: fixed;
+  width: 90rpx;
+  height: 90rpx;
+  z-index: 999;
+  opacity: 0.85;
+  touch-action: none; /* 禁止触摸操作触发默认行为 */
+  -webkit-touch-callout: none; /* 禁止长按弹出菜单 */
+  user-select: none; /* 禁止文本选择 */
+}
+
+.ai-float-content {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4rpx 12rpx rgba(102, 126, 234, 0.3);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  animation: floatAnimation 3s ease-in-out infinite;
+  position: relative;
+}
+
+.ai-float-content:active {
+  transform: scale(0.95);
+}
+
+.ai-float-icon-wrapper {
+  width: 45rpx;
+  height: 45rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 2rpx;
+}
+
+.ai-float-icon {
+  width: 45rpx;
+  height: 45rpx;
+}
+
+.ai-float-close {
+  position: absolute;
+  top: -4rpx;
+  right: -4rpx;
+  width: 28rpx;
+  height: 28rpx;
+  background: rgba(128, 128, 128, 0.7);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 20rpx;
+  font-weight: bold;
+  line-height: 1;
+  box-shadow: 0 2rpx 6rpx rgba(128, 128, 128, 0.3);
+  z-index: 1000;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ai-float-close:active {
+  transform: scale(0.9);
+  background: rgba(100, 100, 100, 0.8);
+}
+
+.ai-float-text {
+  font-size: 18rpx;
+  color: white;
+  font-weight: 500;
+  margin-top: 2rpx;
+  text-align: center;
+  line-height: 1.2;
+}
+
+@keyframes floatAnimation {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8rpx);
   }
 }
 </style>

@@ -436,8 +436,26 @@ public class ChatController {
             params.put("parameters",parameters);
             String result = httpUtil.sendPost("https://dashscope.aliyuncs.com/api/v1/services/aigc/image2image/image-synthesis",params.toJSONString());
             JSONObject resultJson = JSONObject.parseObject(result);
+            if (resultJson == null) {
+                repsonseObject.put("code",500);
+                repsonseObject.put("message","接口调用失败：响应解析失败");
+                repsonseObject.put("data","");
+                return repsonseObject;
+            }
             JSONObject output = resultJson.getJSONObject("output");
+            if (output == null) {
+                repsonseObject.put("code",500);
+                repsonseObject.put("message","接口调用失败：响应格式错误");
+                repsonseObject.put("data","");
+                return repsonseObject;
+            }
             String taskId = output.getString("task_id");
+            if (taskId == null || taskId.isEmpty()) {
+                repsonseObject.put("code",500);
+                repsonseObject.put("message","接口调用失败：未获取到任务ID");
+                repsonseObject.put("data","");
+                return repsonseObject;
+            }
             repsonseObject.put("code",200);
             repsonseObject.put("message","接口调用成功");
             repsonseObject.put("data",taskId);
@@ -459,11 +477,17 @@ public class ChatController {
         try{
             String result = httpUtil.sendGet("https://dashscope.aliyuncs.com/api/v1/tasks/" + taskId);
             JSONObject resultJson = JSONObject.parseObject(result);
+            if (resultJson == null) {
+                repsonseObject.put("code",500);
+                repsonseObject.put("message","任务信息获取失败：响应解析失败");
+                repsonseObject.put("data","");
+                return repsonseObject;
+            }
             JSONObject output = resultJson.getJSONObject("output");
             
             if(output == null){
                 repsonseObject.put("code",500);
-                repsonseObject.put("message","任务信息获取失败");
+                repsonseObject.put("message","任务信息获取失败：响应格式错误");
                 repsonseObject.put("data","");
                 return repsonseObject;
             }

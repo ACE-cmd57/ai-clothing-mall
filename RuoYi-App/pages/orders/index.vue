@@ -82,7 +82,7 @@
               <image :src="product.image" class="product-image" mode="aspectFill"></image>
               <view class="product-info">
                 <text class="product-name">{{ product.name }}</text>
-                <text class="product-spec">{{ product.spec }}</text>
+                <text class="product-spec" v-if="product.spec && product.spec.trim() !== ''">规格：{{ product.spec }}</text>
                 <view class="product-price-qty">
                   <text class="product-price">¥{{ product.price }}</text>
                   <text class="product-quantity">x{{ product.quantity }}</text>
@@ -294,7 +294,41 @@ export default {
     
     // 返回上一页
     goBack() {
-      uni.navigateBack()
+      // 检查是否有上一页可以返回
+      const pages = getCurrentPages()
+      if (pages.length > 1) {
+        // 有上一页，使用 navigateBack
+        uni.navigateBack({
+          delta: 1,
+          fail: (err) => {
+            console.error('返回失败:', err)
+            // 如果返回失败，尝试跳转到个人中心（通常是订单列表的入口）
+            this.fallbackToMine()
+          }
+        })
+      } else {
+        // 没有上一页，跳转到个人中心
+        this.fallbackToMine()
+      }
+    },
+    
+    // 回退到个人中心（当无法返回时使用）
+    fallbackToMine() {
+      uni.switchTab({
+        url: '/pages/mine/index',
+        fail: () => {
+          // 如果 switchTab 也失败，尝试跳转到首页
+          uni.switchTab({
+            url: '/pages/index',
+            fail: () => {
+              // 最后的回退方案：使用 navigateTo 跳转到个人中心
+              uni.navigateTo({
+                url: '/pages/mine/index'
+              })
+            }
+          })
+        }
+      })
     },
     
     // 检查登录状态
@@ -388,10 +422,14 @@ export default {
                     imageUrl = imageUrl.split(',')[0].trim()
                   }
                   
+                  // 尝试多种可能的字段名
+                  const skuSpecValue = item.skuSpec || item.specInfo || item.spec || ''
+                  const formattedSpec = this.formatSkuSpec(skuSpecValue)
+                  
                   return {
                     image: this.processImageUrl(imageUrl),
                     name: item.productName || order.productName || '未知商品',
-                    spec: this.formatSkuSpec(item.skuSpec || item.specInfo || ''),
+                    spec: formattedSpec,
                     price: item.price || item.unitPrice || '0.00',
                     quantity: item.quantity || item.count || 0
                   }

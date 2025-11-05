@@ -42,3 +42,11 @@ export function delProduct(productId) {
     method: 'delete'
   })
 }
+
+// 获取AI试衣商品图片列表
+export function getAITryOnImages() {
+  return request({
+    url: '/mall/product/app/aitryon/images',
+    method: 'get'
+  })
+}

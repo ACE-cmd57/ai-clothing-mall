@@ -1,17 +1,26 @@
 package com.ruoyi.mall.controller;
 
-import java.util.List;
 import java.util.Date;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.ruoyi.common.core.controller.BaseController;
 import com.ruoyi.common.core.domain.AjaxResult;
 import com.ruoyi.common.core.page.TableDataInfo;
 import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.mall.domain.AppMallOrder;
-import com.ruoyi.mall.domain.vo.AppMallOrderVO;
+import com.ruoyi.mall.domain.dto.CreateOrderDTO;
 import com.ruoyi.mall.domain.vo.AppMallOrderDetailVO;
+import com.ruoyi.mall.domain.vo.AppMallOrderVO;
 import com.ruoyi.mall.service.IAppMallOrderService;
 
 /**
@@ -26,6 +35,34 @@ public class AppMallOrderController extends BaseController
     @Autowired
     private IAppMallOrderService orderService;
 
+    /**
+     * 创建订单（移动端）
+     */
+    @PostMapping
+    public AjaxResult createOrder(@RequestBody CreateOrderDTO createOrderDTO)
+    {
+        try {
+            // 获取当前用户ID
+            Long userId = SecurityUtils.getUserId();
+            
+            // 验证必填参数
+            if (createOrderDTO.getAddressId() == null) {
+                return error("请选择收货地址");
+            }
+            if (createOrderDTO.getOrderItems() == null || createOrderDTO.getOrderItems().isEmpty()) {
+                return error("订单商品不能为空");
+            }
+            
+            // 调用Service创建订单
+            Long orderId = orderService.createOrder(createOrderDTO, userId);
+            
+            return success(orderId);
+        } catch (Exception e) {
+            logger.error("创建订单失败", e);
+            return error("创建订单失败：" + e.getMessage());
+        }
+    }
+    
     /**
      * 获取当前用户订单列表（移动端）
      */
@@ -101,25 +138,9 @@ public class AppMallOrderController extends BaseController
     public AjaxResult cancelOrder(@PathVariable("orderId") Long orderId)
     {
         try {
-            // 验证订单是否属于当前用户
             Long userId = SecurityUtils.getUserId();
-            AppMallOrder order = orderService.selectOrderByOrderId(orderId);
-            
-            if (order == null) {
-                return error("订单不存在");
-            }
-            
-            if (!order.getUserId().equals(userId)) {
-                return error("无权操作此订单");
-            }
-            
-            if (order.getStatus() != 0) {
-                return error("订单状态不允许取消");
-            }
-            
-            // 更新订单状态为已取消
-            order.setStatus(5);  // 5: 已取消
-            int result = orderService.updateOrder(order);
+            // 调用Service层的取消订单方法（会恢复库存）
+            int result = orderService.cancelOrder(orderId, userId);
             
             if (result > 0) {
                 return success("订单已取消");

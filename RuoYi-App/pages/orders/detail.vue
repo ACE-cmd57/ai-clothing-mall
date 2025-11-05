@@ -414,6 +414,50 @@ export default {
       }
     },
     
+    // 格式化SKU规格显示
+    formatSkuSpec(specStr) {
+      if (!specStr) return ''
+      
+      try {
+        // 如果是JSON字符串，解析它
+        let specObj
+        if (typeof specStr === 'string' && (specStr.startsWith('{') || specStr.startsWith('['))) {
+          specObj = JSON.parse(specStr)
+        } else if (typeof specStr === 'object') {
+          specObj = specStr
+        } else {
+          // 如果已经是格式化的字符串，直接返回
+          return specStr
+        }
+        
+        // 字段映射（中文显示）
+        const fieldMap = {
+          'color': '颜色',
+          'size': '尺码',
+          'style': '款式',
+          'material': '材质',
+          '颜色': '颜色',
+          '尺码': '尺码',
+          '款式': '款式',
+          '材质': '材质'
+        }
+        
+        // 格式化为 "颜色:黑色,尺码:M"
+        const parts = []
+        for (const [key, value] of Object.entries(specObj)) {
+          if (value) {
+            const label = fieldMap[key] || key
+            parts.push(`${label}:${value}`)
+          }
+        }
+        
+        return parts.length > 0 ? parts.join(',') : ''
+      } catch (e) {
+        // 解析失败，返回原字符串
+        return specStr
+      }
+    },
+    
     // 加载订单详情
     async loadOrderDetail() {
       uni.showLoading({ title: '加载中...' })
@@ -450,7 +494,7 @@ export default {
           return {
             image: this.processImageUrl(productImage),
             name: productName,
-            spec: skuSpec,
+            spec: this.formatSkuSpec(skuSpec),
             price: unitPrice,
             quantity: quantity
           }

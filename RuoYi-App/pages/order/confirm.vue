@@ -146,6 +146,50 @@ export default {
     }
   },
   methods: {
+    // 格式化SKU规格显示
+    formatSkuSpec(specStr) {
+      if (!specStr) return ''
+      
+      try {
+        // 如果是JSON字符串，解析它
+        let specObj
+        if (typeof specStr === 'string' && (specStr.startsWith('{') || specStr.startsWith('['))) {
+          specObj = JSON.parse(specStr)
+        } else if (typeof specStr === 'object') {
+          specObj = specStr
+        } else {
+          // 如果已经是格式化的字符串，直接返回
+          return specStr
+        }
+        
+        // 字段映射（中文显示）
+        const fieldMap = {
+          'color': '颜色',
+          'size': '尺码',
+          'style': '款式',
+          'material': '材质',
+          '颜色': '颜色',
+          '尺码': '尺码',
+          '款式': '款式',
+          '材质': '材质'
+        }
+        
+        // 格式化为 "颜色:黑色,尺码:M"
+        const parts = []
+        for (const [key, value] of Object.entries(specObj)) {
+          if (value) {
+            const label = fieldMap[key] || key
+            parts.push(`${label}:${value}`)
+          }
+        }
+        
+        return parts.length > 0 ? parts.join(',') : ''
+      } catch (e) {
+        // 解析失败，返回原字符串
+        return specStr
+      }
+    },
+    
     // 从购物车加载商品
     async loadCartItems() {
       try {
@@ -174,9 +218,13 @@ export default {
               const appProduct = data.appProduct || data.appMallProduct || {}
               const appProductSku = data.appProductSku || data.appMallProductSku || {}
               
-              // 组合SKU规格
+              // 获取SKU规格信息（优先使用specInfo字段）
               let spec = ''
-              if (appProductSku.color || appProductSku.size) {
+              if (appProductSku.specInfo) {
+                // 如果有specInfo字段，直接使用
+                spec = appProductSku.specInfo
+              } else if (appProductSku.color || appProductSku.size) {
+                // 兜底方案：手动组合color和size
                 const parts = []
                 if (appProductSku.color) parts.push(appProductSku.color)
                 if (appProductSku.size) parts.push(appProductSku.size)
@@ -196,7 +244,7 @@ export default {
                 count: data.count,
                 name: appProduct.productName || '商品',
                 image: imageUrl,
-                spec: spec
+                spec: this.formatSkuSpec(spec)
               })
             }
           } catch (e) {

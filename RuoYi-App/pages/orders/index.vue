@@ -370,6 +370,50 @@ export default {
       return config.baseUrl + imageUrl
     },
     
+    // 格式化SKU规格显示
+    formatSkuSpec(specStr) {
+      if (!specStr) return ''
+      
+      try {
+        // 如果是JSON字符串，解析它
+        let specObj
+        if (typeof specStr === 'string' && (specStr.startsWith('{') || specStr.startsWith('['))) {
+          specObj = JSON.parse(specStr)
+        } else if (typeof specStr === 'object') {
+          specObj = specStr
+        } else {
+          // 如果已经是格式化的字符串，直接返回
+          return specStr
+        }
+        
+        // 字段映射（中文显示）
+        const fieldMap = {
+          'color': '颜色',
+          'size': '尺码',
+          'style': '款式',
+          'material': '材质',
+          '颜色': '颜色',
+          '尺码': '尺码',
+          '款式': '款式',
+          '材质': '材质'
+        }
+        
+        // 格式化为 "颜色:黑色,尺码:M"
+        const parts = []
+        for (const [key, value] of Object.entries(specObj)) {
+          if (value) {
+            const label = fieldMap[key] || key
+            parts.push(`${label}:${value}`)
+          }
+        }
+        
+        return parts.length > 0 ? parts.join(',') : ''
+      } catch (e) {
+        // 解析失败，返回原字符串
+        return specStr
+      }
+    },
+    
     // 返回上一页
     goBack() {
       // 获取页面栈
@@ -490,6 +534,28 @@ export default {
             5: '已取消'
           }
           
+          // 处理商品列表，使用items数组获取完整的SKU信息
+          let products = []
+          if (order.items && Array.isArray(order.items) && order.items.length > 0) {
+            // 从items数组中获取商品信息（包含完整的SKU规格）
+            products = order.items.map(item => ({
+              image: this.processImageUrl(item.productImage || '/static/logo.png'),
+              name: item.productName || '未知商品',
+              spec: this.formatSkuSpec(item.skuSpec || ''),
+              price: item.unitPrice || item.price || '0.00',
+              quantity: item.quantity || item.count || 0
+            }))
+          } else {
+            // 兜底方案：使用订单级别的商品信息
+            products = [{
+              image: this.processImageUrl(order.productImage || '/static/logo.png'),
+              name: order.productName || '未知商品',
+              spec: order.productDesc || '',
+              price: order.actualAmount || order.totalAmount || '0.00',
+              quantity: order.totalCount || 0
+            }]
+          }
+          
           return {
             id: order.orderId,
             orderNo: order.orderNumber,
@@ -498,15 +564,7 @@ export default {
             statusText: statusMap[order.status] || '未知',
             totalQuantity: order.totalCount || 0,
             totalAmount: order.actualAmount || order.totalAmount || '0.00',
-            products: [
-              {
-                image: this.processImageUrl(order.productImage),
-                name: order.productName || '未知商品',
-                spec: order.productDesc || '',
-                price: order.actualAmount || order.totalAmount || '0.00',
-                quantity: order.totalCount || 0
-              }
-            ]
+            products: products
           }
         })
         

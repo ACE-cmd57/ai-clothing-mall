@@ -156,6 +156,50 @@ export default {
     goBack() {
       uni.navigateBack()
     },
+    
+    // 格式化SKU规格显示
+    formatSkuSpec(specStr) {
+      if (!specStr) return '默认规格'
+      
+      try {
+        // 如果是JSON字符串，解析它
+        let specObj
+        if (typeof specStr === 'string' && (specStr.startsWith('{') || specStr.startsWith('['))) {
+          specObj = JSON.parse(specStr)
+        } else if (typeof specStr === 'object') {
+          specObj = specStr
+        } else {
+          // 如果已经是格式化的字符串，直接返回
+          return specStr
+        }
+        
+        // 字段映射（中文显示）
+        const fieldMap = {
+          'color': '颜色',
+          'size': '尺码',
+          'style': '款式',
+          'material': '材质',
+          '颜色': '颜色',
+          '尺码': '尺码',
+          '款式': '款式',
+          '材质': '材质'
+        }
+        
+        // 格式化为 "颜色:黑色,尺码:M"
+        const parts = []
+        for (const [key, value] of Object.entries(specObj)) {
+          if (value) {
+            const label = fieldMap[key] || key
+            parts.push(`${label}:${value}`)
+          }
+        }
+        
+        return parts.length > 0 ? parts.join(',') : '默认规格'
+      } catch (e) {
+        // 解析失败，返回原字符串
+        return specStr || '默认规格'
+      }
+    },
 
     // 加载订单信息
     async loadOrderInfo() {
@@ -173,14 +217,14 @@ export default {
             this.productInfo = {
               image: this.processImageUrl(firstItem.productImage),
               name: firstItem.productName,
-              spec: firstItem.skuSpec || '默认规格'
+              spec: this.formatSkuSpec(firstItem.skuSpec)
             }
           } else {
             // 如果没有商品信息，使用默认数据
             this.productInfo = {
               image: '/static/logo.png',
               name: '商品名称',
-              spec: '规格：默认'
+              spec: '默认规格'
             }
           }
         }
@@ -326,26 +370,6 @@ export default {
         return
       }
 
-      // 图片上传提示
-      if (this.imageList.length > 0) {
-        const uploadChoice = await new Promise(resolve => {
-          uni.showModal({
-            title: '图片上传',
-            content: `检测到${this.imageList.length}张图片。当前图片上传功能存在问题，建议暂时只提交文字评价。是否继续尝试上传图片？`,
-            confirmText: '尝试上传',
-            cancelText: '仅文字',
-            success: (res) => {
-              resolve(res.confirm)
-            }
-          })
-        })
-        
-        // 如果用户选择"仅文字"，清空图片列表
-        if (!uploadChoice) {
-          this.imageList = []
-        }
-      }
-
       this.isSubmitting = true
 
       try {
@@ -358,25 +382,8 @@ export default {
             uni.showLoading({ title: `上传图片中(0/${this.imageList.length})...` })
             imageUrls = await this.uploadImages()
           } catch (error) {
-            uni.hideLoading()
-            
-            // 询问用户是否继续提交（不带图片）
-            const continueWithoutImages = await new Promise(resolve => {
-              uni.showModal({
-                title: '图片上传失败',
-                content: '图片上传失败，是否继续提交评价（不带图片）？',
-                success: (res) => {
-                  resolve(res.confirm)
-                }
-              })
-            })
-            
-            if (!continueWithoutImages) {
-              this.isSubmitting = false
-              return
-            }
-            
-            imageUrls = [] // 清空图片URL
+            // 图片上传失败，自动继续提交（不带图片）
+            imageUrls = []
             uni.showLoading({ title: '提交评价中...' })
           }
         }
@@ -396,38 +403,13 @@ export default {
           uni.showToast({
             title: '评价成功',
             icon: 'success',
-            duration: 2000
+            duration: 1500
           })
           
+          // 缩短延迟，快速返回
           setTimeout(() => {
-            // 根据来源页面决定返回路径
-            if (this.fromPage === 'detail') {
-              // 从订单详情页来的，返回到详情页
-              uni.navigateBack()
-            } else if (this.fromPage === 'list') {
-              // 从订单列表页来的，返回到列表页（可能需要跳过详情页）
-              const pages = getCurrentPages()
-              // 查找订单列表页在页面栈中的位置
-              let orderListIndex = -1
-              for (let i = pages.length - 1; i >= 0; i--) {
-                if (pages[i].route === 'pages/orders/index') {
-                  orderListIndex = i
-                  break
-                }
-              }
-              if (orderListIndex >= 0) {
-                // 计算需要返回几层
-                const delta = pages.length - 1 - orderListIndex
-                uni.navigateBack({ delta })
-              } else {
-                // 找不到订单列表页，就返回上一页
-                uni.navigateBack()
-              }
-            } else {
-              // 默认返回上一页
-              uni.navigateBack()
-            }
-          }, 2000)
+            this.navigateBackToSource()
+          }, 1500)
         } else {
           throw new Error(res.msg || '提交失败')
         }
@@ -436,9 +418,41 @@ export default {
         uni.showToast({
           title: error.msg || error.message || '提交失败',
           icon: 'none',
-          duration: 3000
+          duration: 2000
         })
+      } finally {
         this.isSubmitting = false
+      }
+    },
+    
+    // 返回到来源页面
+    navigateBackToSource() {
+      // 根据来源页面决定返回路径
+      if (this.fromPage === 'detail') {
+        // 从订单详情页来的，返回到详情页
+        uni.navigateBack()
+      } else if (this.fromPage === 'list') {
+        // 从订单列表页来的，返回到列表页（可能需要跳过详情页）
+        const pages = getCurrentPages()
+        // 查找订单列表页在页面栈中的位置
+        let orderListIndex = -1
+        for (let i = pages.length - 1; i >= 0; i--) {
+          if (pages[i].route === 'pages/orders/index') {
+            orderListIndex = i
+            break
+          }
+        }
+        if (orderListIndex >= 0) {
+          // 计算需要返回几层
+          const delta = pages.length - 1 - orderListIndex
+          uni.navigateBack({ delta })
+        } else {
+          // 找不到订单列表页，就返回上一页
+          uni.navigateBack()
+        }
+      } else {
+        // 默认返回上一页
+        uni.navigateBack()
       }
     }
   }
@@ -507,7 +521,6 @@ export default {
   padding: 24rpx;
   border-radius: 16rpx;
   display: flex;
-  align-items: center;
   margin-bottom: 20rpx;
 }
 
@@ -528,13 +541,18 @@ export default {
 .product-name {
   font-size: 28rpx;
   color: #333;
-  font-weight: 500;
-  margin-bottom: 10rpx;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 }
 
 .product-spec {
   font-size: 24rpx;
   color: #999;
+  margin-top: 8rpx;
 }
 
 /* 图片上传区域 */

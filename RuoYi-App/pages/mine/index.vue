@@ -230,20 +230,36 @@ export default {
     // 加载订单数量统计
     async loadOrderCounts() {
       try {
-        // 并行请求各状态订单数量
-        const [pendingRes, shippedRes, receivedRes, reviewRes] = await Promise.all([
-          getOrderList({ pageNum: 1, pageSize: 1, status: 0 }), // 待付款
-          getOrderList({ pageNum: 1, pageSize: 1, status: 1 }), // 待发货
-          getOrderList({ pageNum: 1, pageSize: 1, status: 2 }), // 待收货
-          getOrderList({ pageNum: 1, pageSize: 1, status: 4 })  // 待评价
+        // 检查是否已登录
+        const token = uni.getStorageSync('token') || this.$store.state.user.token
+        if (!token) {
+          // 未登录，不加载订单数量
+          return
+        }
+        
+        // 并行请求各状态订单数量，使用 Promise.allSettled 确保即使某个请求失败也不影响其他请求
+        const [pendingRes, shippedRes, receivedRes, reviewRes] = await Promise.allSettled([
+          getOrderList({ pageNum: 1, pageSize: 1, status: 0 }).catch(() => ({ total: 0 })), // 待付款
+          getOrderList({ pageNum: 1, pageSize: 1, status: 1 }).catch(() => ({ total: 0 })), // 待发货
+          getOrderList({ pageNum: 1, pageSize: 1, status: 2 }).catch(() => ({ total: 0 })), // 待收货
+          getOrderList({ pageNum: 1, pageSize: 1, status: 4 }).catch(() => ({ total: 0 }))  // 待评价
         ])
         
-        this.orderCounts.pending = pendingRes.total || 0
-        this.orderCounts.shipped = shippedRes.total || 0
-        this.orderCounts.received = receivedRes.total || 0
-        this.orderCounts.review = reviewRes.total || 0
+        // 处理每个请求的结果
+        this.orderCounts.pending = pendingRes.status === 'fulfilled' ? (pendingRes.value?.total || 0) : 0
+        this.orderCounts.shipped = shippedRes.status === 'fulfilled' ? (shippedRes.value?.total || 0) : 0
+        this.orderCounts.received = receivedRes.status === 'fulfilled' ? (receivedRes.value?.total || 0) : 0
+        this.orderCounts.review = reviewRes.status === 'fulfilled' ? (reviewRes.value?.total || 0) : 0
       } catch (error) {
-        console.error('加载订单数量失败:', error)
+        // 静默失败，不影响页面正常使用
+        console.warn('加载订单数量失败:', error)
+        // 重置为0，避免显示错误数据
+        this.orderCounts = {
+          pending: 0,
+          shipped: 0,
+          received: 0,
+          review: 0
+        }
       }
     },
     

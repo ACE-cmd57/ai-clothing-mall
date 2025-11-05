@@ -1,6 +1,7 @@
 package com.ruoyi.mall.mapper;
 
 import java.util.List;
+
 import com.ruoyi.mall.domain.AppMallProduct;
 
 /**

@@ -18,18 +18,18 @@
           </view>
 
           <!-- 商品图片 -->
-          <view class="item-image">
+          <view class="item-image" @click="goToProductDetail(item)">
             <image :src="item.appProduct && item.appProduct.neturl ? item.appProduct.neturl : '/static/logo.png'" mode="aspectFill"></image>
           </view>
 
           <!-- 商品信息 -->
-          <view class="item-info">
+          <view class="item-info" @click="goToProductDetail(item)">
             <view class="info-name">{{ item.appProduct ? item.appProduct.productName : '商品名称' }}</view>
-            <view class="info-sku" v-if="item.appProductSku">
-              {{ item.appProductSku.color || '' }}{{ item.appProductSku.color && item.appProductSku.size ? ',' : '' }}{{ item.appProductSku.size || '' }}{{ (item.appProductSku.color || item.appProductSku.size) && item.appProduct && item.appProduct.description ? ',' : '' }}{{ item.appProduct ? item.appProduct.description : '' }}
+            <view class="info-sku" v-if="item.appProductSku && formatSkuSpec(item.appProductSku)">
+              规格：{{ formatSkuSpec(item.appProductSku) }}
             </view>
-            <view class="info-sku" v-else>
-              {{ item.appProduct && item.appProduct.description ? item.appProduct.description : '暂无规格' }}
+            <view class="info-sku" v-else-if="item.skuId">
+              规格：暂无规格信息
             </view>
             <view class="info-bottom">
               <view class="price-box">
@@ -59,7 +59,7 @@
 
     <!-- 空购物车 -->
     <view class="cart-empty" v-else>
-      <image src="/static/images/tabbar/gwc.png" mode="aspectFit" class="empty-image"></image>
+      <image src="/static/logo.png" mode="aspectFit" class="empty-image"></image>
       <text class="empty-text">购物车空空如也</text>
       <view class="empty-btn" @click="goShopping">
         <text>去逛逛</text>
@@ -150,12 +150,13 @@ export default {
     // 切换编辑模式
     toggleEdit() {
       this.isEdit = !this.isEdit
-      // 退出编辑模式时取消所有选中
-      if (!this.isEdit) {
-        this.cartList.forEach(item => {
-          item.checked = false
-        })
-      }
+      // 退出编辑模式时保留选中状态（如果用户已经选择了商品，可以继续结算）
+      // 如果需要清空选中状态，可以取消下面的注释
+      // if (!this.isEdit) {
+      //   this.cartList.forEach(item => {
+      //     item.checked = false
+      //   })
+      // }
     },
 
     // 切换单个商品选中状态
@@ -171,6 +172,7 @@ export default {
         item.checked = checked
       })
       this.$forceUpdate()
+      console.log('全选状态:', checked, '已选中数量:', this.checkedCount)
     },
 
     // 减少数量
@@ -276,16 +278,33 @@ export default {
         })
       } else {
         // 去结算
-        const cartIds = checkedItems.map(item => item.cartId).join(',')
-        if (!cartIds || cartIds.length === 0) {
+        // 确保所有选中的商品都有有效的cartId
+        const validCartIds = checkedItems
+          .filter(item => item.cartId)
+          .map(item => item.cartId)
+        
+        if (validCartIds.length === 0) {
           uni.showToast({
-            title: '请选择要结算的商品',
+            title: '所选商品无效，请重新选择',
             icon: 'none'
           })
           return
         }
+        
+        const cartIds = validCartIds.join(',')
+        console.log('跳转到订单确认页，购物车ID:', cartIds)
         uni.navigateTo({
-          url: `/pages/order/confirm?cartIds=${cartIds}`
+          url: `/pages/order/confirm?cartIds=${cartIds}`,
+          success: () => {
+            console.log('跳转成功')
+          },
+          fail: (err) => {
+            console.error('跳转失败:', err)
+            uni.showToast({
+              title: '跳转失败，请重试',
+              icon: 'none'
+            })
+          }
         })
       }
     },
@@ -295,6 +314,52 @@ export default {
       uni.switchTab({
         url: '/pages/index'
       })
+    },
+    
+    // 格式化SKU规格信息
+    formatSkuSpec(sku) {
+      if (!sku) {
+        return ''
+      }
+      
+      const parts = []
+      
+      // 解析specInfo JSON
+      if (sku.specInfo) {
+        try {
+          const specInfo = typeof sku.specInfo === 'string' ? JSON.parse(sku.specInfo) : sku.specInfo
+          if (typeof specInfo === 'object') {
+            if (specInfo.color) parts.push(String(specInfo.color))
+            if (specInfo.size) parts.push(String(specInfo.size))
+            if (specInfo.storage) parts.push(String(specInfo.storage))
+            if (specInfo.memory) parts.push(String(specInfo.memory))
+            // 添加其他可能的规格字段
+            Object.keys(specInfo).forEach(key => {
+              if (!['color', 'size', 'storage', 'memory'].includes(key) && specInfo[key]) {
+                parts.push(String(specInfo[key]))
+              }
+            })
+            return parts.join(' / ')
+          }
+        } catch (e) {
+          // 解析失败，使用直接字段
+        }
+      }
+      
+      // 使用直接字段
+      if (sku.color) parts.push(String(sku.color))
+      if (sku.size) parts.push(String(sku.size))
+      
+      return parts.length > 0 ? parts.join(' / ') : '暂无规格'
+    },
+    
+    // 跳转到商品详情
+    goToProductDetail(item) {
+      if (item && item.productId) {
+        uni.navigateTo({
+          url: `/pages/productDetail/productDetail?id=${item.productId}`
+        })
+      }
     }
   }
 }
@@ -418,6 +483,8 @@ export default {
   font-size: 12px;
   color: #999;
   margin-top: 4px;
+  line-height: 16px;
+  min-height: 16px;
 }
 
 .info-bottom {
@@ -582,6 +649,8 @@ export default {
 }
 
 .settle-btn.disabled {
-  background-color: #ffcccc;
+  background-color: #ccc;
+  color: #999;
+  cursor: not-allowed;
 }
 </style>

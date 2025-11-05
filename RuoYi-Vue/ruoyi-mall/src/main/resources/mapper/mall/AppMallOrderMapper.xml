@@ -95,12 +95,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             od.sku_id as skuId,
             COALESCE(p.product_name, '未知商品') as productName,
             COALESCE(p.neturl, pi.image_url, '/static/logo.png') as productImage,
-            '' as skuSpec,
+            COALESCE(sku.spec_info, '') as skuSpec,
             od.price as unitPrice,
             od.count as quantity,
             od.amount as amount
         FROM mall_order_detail od
         LEFT JOIN mall_product p ON od.product_id = p.product_id
+        LEFT JOIN mall_product_sku sku ON od.sku_id = sku.sku_id
         LEFT JOIN (
             SELECT product_id, MIN(image_url) as image_url
             FROM mall_product_image
@@ -132,38 +133,24 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         WHERE o.order_id = #{orderId}
     </select>
     
-    <select id="selectOrderVOList" parameterType="AppMallOrder" resultType="com.ruoyi.mall.domain.vo.AppMallOrderVO">
+    <select id="selectOrderVOList" parameterType="AppMallOrder" resultMap="OrderVOResult">
         SELECT 
-            o.order_id as orderId,
-            o.order_number as orderNumber,
-            o.user_id as userId,
+            o.order_id,
+            o.order_number,
+            o.user_id,
             o.status,
-            o.total_count as totalCount,
-            o.total_amount as totalAmount,
-            o.total_amount as actualAmount,
-            o.order_time as orderTime,
-            o.payment_time as paymentTime,
-            o.send_time as sendTime,
-            o.payment_method as paymentMethod,
-            COALESCE(p.product_name, '未知商品') as productName,
-            COALESCE(p.description, '') as productDesc,
-            COALESCE(p.neturl, pi.image_url, '/static/logo.png') as productImage
+            o.total_count,
+            o.total_amount,
+            o.total_amount as actual_amount,
+            o.order_time,
+            o.payment_time,
+            o.send_time,
+            o.payment_method,
+            a.receiver_name as consignee_name,
+            a.phone as consignee_phone,
+            CONCAT(a.region, ' ', a.detail_address) as consignee_address
         FROM mall_order o
-        LEFT JOIN (
-            SELECT od.order_id, od.product_id
-            FROM mall_order_detail od
-            WHERE od.detail_id = (
-                SELECT MIN(detail_id) 
-                FROM mall_order_detail 
-                WHERE order_id = od.order_id
-            )
-        ) od ON o.order_id = od.order_id
-        LEFT JOIN mall_product p ON od.product_id = p.product_id
-        LEFT JOIN (
-            SELECT product_id, MIN(image_url) as image_url
-            FROM mall_product_image
-            GROUP BY product_id
-        ) pi ON p.product_id = pi.product_id
+        LEFT JOIN mall_address a ON o.address_id = a.adress_id
         <where>
             <if test="orderNumber != null  and orderNumber != ''"> and o.order_number = #{orderNumber}</if>
             <if test="userId != null "> and o.user_id = #{userId}</if>

@@ -16,7 +16,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="salePrice" column="sale_price" />
         <result property="oldPrice" column="old_price" />
         <result property="totalStock" column="total_stock" />
-        <result property="totalSales" column="total_sales" />
         <result property="createBy"    column="create_by"    />
         <result property="createTime"    column="create_time"    />
         <result property="updateBy"    column="update_by"    />
@@ -36,7 +35,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             COALESCE(min(s.sale_price), 0) as sale_price,
             COALESCE(max(s.old_price), 0) as old_price,
             COALESCE(sum(s.stock), 0) as total_stock,
-            0 as total_sales,
             COALESCE(min(s.sale_price), 0) as price,
             p.create_by,
             p.create_time,
@@ -72,7 +70,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             COALESCE(min(s.sale_price), 0) as sale_price,
             COALESCE(max(s.old_price), 0) as old_price,
             COALESCE(sum(s.stock), 0) as total_stock,
-            0 as total_sales,
             COALESCE(min(s.sale_price), 0) as price,
             p.create_by,
             p.create_time,

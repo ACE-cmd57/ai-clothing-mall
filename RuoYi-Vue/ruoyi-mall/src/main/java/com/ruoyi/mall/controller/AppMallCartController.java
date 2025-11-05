@@ -78,7 +78,7 @@ public class AppMallCartController extends BaseController
     @PostMapping
     public AjaxResult add(@RequestBody AppMallCart appMallCart)
     {
-        // 设置当前用户ID
+        // 自动设置当前用户ID（防止前端传入错误的用户ID）
         Long userId = SecurityUtils.getUserId();
         appMallCart.setUserId(userId);
         return toAjax(appCartService.insertAppMallCart(appMallCart));

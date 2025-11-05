@@ -19,7 +19,7 @@
     
     <!-- 筛选和排序栏 -->
     <view class="filter-bar">
-      <view class="filter-item" :class="{ active: sortType === 'default' }" @click="handleSort('default')">
+      <view class="filter-item" :class="{ active: sortType === 'default' }" @click="sortType = 'default'; page = 1; loadProducts();">
         综合 <text class="sort-icon">{{ sortType === 'default' ? '↓' : '' }}</text>
       </view>
       <view class="filter-item" :class="{ active: sortType === 'price' }" @click="handlePriceSort">
@@ -28,36 +28,9 @@
           {{ sortType === 'price' ? (sortDirection === 'asc' ? '↑' : '↓') : '' }}
         </text>
       </view>
-      <view class="filter-item" :class="{ active: sortType === 'sales' }" @click="handleSort('sales')">
-        销量 
-        <text class="sort-icon">{{ sortType === 'sales' ? (sortDirection === 'desc' ? '↓' : '↑') : '' }}</text>
-      </view>
-      <view class="filter-item" :class="{ active: sortType === 'newest' }" @click="handleSort('newest')">
+      <view class="filter-item" :class="{ active: sortType === 'newest' }" @click="sortType = 'newest'; sortDirection = 'desc'; page = 1; loadProducts();">
         新品 
-        <text class="sort-icon">{{ sortType === 'newest' ? (sortDirection === 'desc' ? '↓' : '↑') : '' }}</text>
-      </view>
-    </view>
-    
-    <!-- 价格筛选面板 -->
-    <view v-if="showPriceFilter" class="price-filter-panel">
-      <view class="price-inputs">
-        <input 
-          type="number" 
-          placeholder="最低价格" 
-          v-model="filterOptions.minPrice" 
-          class="price-input"
-        />
-        <text class="price-separator">-</text>
-        <input 
-          type="number" 
-          placeholder="最高价格" 
-          v-model="filterOptions.maxPrice" 
-          class="price-input"
-        />
-      </view>
-      <view class="price-actions">
-        <button class="reset-btn" @click="resetPriceFilter">重置</button>
-        <button class="apply-btn" @click="applyPriceFilter">确定</button>
+        <text class="sort-icon">{{ sortType === 'newest' ? '↓' : '' }}</text>
       </view>
     </view>
     
@@ -70,7 +43,7 @@
         @click="goToProductDetail(product.id)"
       >
         <view class="product-image">
-          <image :src="product.image" :alt="product.title" @error="handleImageError($event, product)" class="product-img-el"></image>
+          <image :src="product.image" :alt="product.title" @error="handleImageError($event, product)" class="product-img-el" mode="scaleToFill"></image>
           <view class="product-badge">热销</view>
         </view>
         <view class="product-info">
@@ -100,6 +73,7 @@
 
 <script>
 import { listProduct } from '@/api/app/product'
+import { getToken } from '@/utils/auth'
 import config from '@/config'
 const baseUrl = config.baseUrl
 
@@ -120,18 +94,15 @@ export default {
       showFilterPanel: false,
       showSortOptions: false,
       showFilterOptions: false,
-      showPriceFilter: false,
       activeFilter: 'all',
       sortType: 'default',
-      sortDirection: 'desc',
+      sortDirection: 'asc',
       filterOptions: {
         colors: [],
         sizes: [],
         minPrice: '',
         maxPrice: ''
-      },
-      // 原始商品列表（未筛选的）
-      rawProductList: []
+      }
     };
   },
   
@@ -161,6 +132,7 @@ export default {
     goBack() {
       // 如果正在导航中，忽略本次点击
       if (this.isNavigating) {
+        console.log('正在返回中，忽略重复点击');
         return;
       }
       
@@ -175,7 +147,11 @@ export default {
         if (pages.length > 1) {
           uni.navigateBack({
             delta: 1,
+            success: () => {
+              console.log('返回上一页成功');
+            },
             fail: (err) => {
+              console.error('返回上一页失败:', err);
               // 返回失败，重置状态并跳转到首页
               this.isNavigating = false;
               uni.switchTab({
@@ -196,6 +172,7 @@ export default {
           });
         } else {
           // 没有上一页，直接跳转到首页
+          console.log('没有上一页，跳转到首页');
           this.isNavigating = false;
           uni.switchTab({
             url: '/pages/index',
@@ -207,6 +184,7 @@ export default {
           });
         }
       } catch (error) {
+        console.error('返回操作异常:', error);
         // 出错时重置状态并跳转到首页
         this.isNavigating = false;
         uni.switchTab({
@@ -222,11 +200,13 @@ export default {
     
     // 处理搜索
     handleSearch() {
-      this.keyword = this.searchQuery.trim();
-      this.page = 1;
-      this.rawProductList = [];
-      this.productList = [];
-      this.loadProducts();
+      if (this.searchQuery.trim()) {
+        // 重新加载商品列表，使用搜索关键词
+        this.keyword = this.searchQuery;
+        this.page = 1;
+        this.productList = [];
+        this.loadProducts();
+      }
     },
     
     // 加载商品数据
@@ -253,12 +233,7 @@ export default {
       // 添加状态过滤，只查询上架商品（status = 0）
       queryParams.status = 0;
       
-      // 尝试传递排序参数（如果后端支持）
-      if (this.sortType !== 'default') {
-        queryParams.sortType = this.sortType;
-        queryParams.sortDirection = this.sortDirection;
-      }
-      
+      console.log('加载商品参数:', queryParams);
       const apiCall = listProduct(queryParams);
       
       apiCall.then(response => {
@@ -321,41 +296,46 @@ export default {
         });
         
         if (this.page === 1) {
-          this.rawProductList = processedProducts;
+          this.productList = processedProducts;
         } else {
-          this.rawProductList = [...this.rawProductList, ...processedProducts];
+          this.productList = [...this.productList, ...processedProducts];
         }
         
         this.total = total || 0;
         // 判断是否还有更多数据
-        this.hasMore = this.rawProductList.length < this.total;
-        
-        // 应用筛选和排序
-        this.applyFilters();
-        
+        this.hasMore = this.productList.length < this.total;
         this.loading = false;
       }).catch(error => {
         this.loading = false;
+        console.error('加载商品失败:', error);
+        console.error('错误详情:', {
+          message: error.message || error,
+          categoryId: this.categoryId,
+          keyword: this.keyword,
+          page: this.page
+        });
         
         // 判断是否是认证错误（401）
         if (error === '无效的会话，或者会话已过期，请重新登录。' || 
             (error.response && error.response.status === 401)) {
           // 匿名访问失败，静默处理，不提示登录
+          console.warn('匿名访问商品列表被拒绝');
           // 显示空列表而不是错误提示
-          this.rawProductList = [];
           this.productList = [];
           this.hasMore = false;
         } else {
-          // 其他错误显示通用提示
+          // 其他错误显示通用提示，但提供更友好的错误信息
+          const errorMsg = error.message || error || '加载商品失败，请重试';
+          console.error('商品加载错误:', errorMsg);
+          
           uni.showToast({
-            title: '加载商品失败，请重试',
+            title: errorMsg.length > 20 ? '加载商品失败，请重试' : errorMsg,
             icon: 'none',
             duration: 2000
           });
           
           // 如果第一页加载失败，显示空状态
           if (this.page === 1) {
-            this.rawProductList = [];
             this.productList = [];
             this.hasMore = false;
           }
@@ -389,14 +369,6 @@ export default {
         this.showSortOptions = false;
       },
       
-      // 设置销量排序
-      setSalesSort() {
-        this.sortType = 'sales';
-        this.sortDirection = 'desc'; // 销量默认降序
-        this.page = 1;
-        this.loadProducts();
-        this.showSortOptions = false;
-      },
       
       // 设置新品排序
       setNewestSort() {
@@ -422,38 +394,10 @@ export default {
     
     // 加载更多
     loadMore() {
-      // 如果有价格筛选，不支持加载更多（需要重新查询）
-      if (this.filterOptions.minPrice || this.filterOptions.maxPrice) {
-        uni.showToast({
-          title: '筛选状态下请先重置筛选条件',
-          icon: 'none'
-        });
-        return;
-      }
-      
       if (this.hasMore && !this.loading) {
         this.page++;
         this.loadProducts();
       }
-    },
-    
-    // 处理排序
-    handleSort(type) {
-      if (this.sortType === type) {
-        // 同一类型切换排序方向
-        this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
-      } else {
-        // 切换排序类型
-        this.sortType = type;
-        if (type === 'sales' || type === 'newest') {
-          this.sortDirection = 'desc';
-        } else {
-          this.sortDirection = 'asc';
-        }
-      }
-      this.page = 1;
-      this.rawProductList = [];
-      this.loadProducts();
     },
     
     // 处理价格排序
@@ -465,105 +409,36 @@ export default {
         this.sortDirection = 'asc'; // 默认升序
       }
       this.page = 1;
-      this.rawProductList = [];
       this.loadProducts();
-    },
-    
-    // 切换价格筛选面板
-    togglePriceFilter() {
-      this.showPriceFilter = !this.showPriceFilter;
-    },
-    
-    // 重置价格筛选
-    resetPriceFilter() {
-      this.filterOptions.minPrice = '';
-      this.filterOptions.maxPrice = '';
-      this.applyFilters();
-    },
-    
-    // 应用价格筛选
-    applyPriceFilter() {
-      this.showPriceFilter = false;
-      this.applyFilters();
-    },
-    
-    // 提取商品价格数值
-    extractPrice(product) {
-      // 优先使用 salePrice 字段（可能是数字或格式化字符串）
-      if (product.salePrice != null) {
-        if (typeof product.salePrice === 'number') {
-          return product.salePrice;
-        }
-        // 如果是字符串，提取数字部分
-        const priceStr = String(product.salePrice).replace(/[^\d.]/g, '');
-        const price = parseFloat(priceStr);
-        if (!isNaN(price)) {
-          return price;
-        }
-      }
-      // 尝试从其他字段获取价格
-      if (product.price != null) {
-        if (typeof product.price === 'number') {
-          return product.price;
-        }
-        const priceStr = String(product.price).replace(/[^\d.]/g, '');
-        const price = parseFloat(priceStr);
-        if (!isNaN(price)) {
-          return price;
-        }
-      }
-      return 0;
-    },
-    
-    // 应用所有筛选和排序
-    applyFilters() {
-      let filtered = [...this.rawProductList];
-      
-      // 1. 价格范围筛选
-      if (this.filterOptions.minPrice || this.filterOptions.maxPrice) {
-        filtered = filtered.filter(product => {
-          const price = this.extractPrice(product);
-          const min = this.filterOptions.minPrice ? parseFloat(this.filterOptions.minPrice) : 0;
-          const max = this.filterOptions.maxPrice ? parseFloat(this.filterOptions.maxPrice) : Infinity;
-          return price >= min && price <= max;
-        });
-      }
-      
-      // 2. 排序
-      filtered.sort((a, b) => {
-        let compareValue = 0;
-        
-        if (this.sortType === 'price') {
-          // 按价格排序
-          const priceA = this.extractPrice(a);
-          const priceB = this.extractPrice(b);
-          compareValue = priceA - priceB;
-        } else if (this.sortType === 'sales') {
-          // 按销量排序
-          const salesA = parseFloat(a.totalSales) || 0;
-          const salesB = parseFloat(b.totalSales) || 0;
-          compareValue = salesA - salesB;
-        } else if (this.sortType === 'newest') {
-          // 按创建时间排序
-          const timeA = new Date(a.createTime || 0).getTime();
-          const timeB = new Date(b.createTime || 0).getTime();
-          compareValue = timeA - timeB;
-        } else {
-          // 综合排序（默认）：按创建时间倒序
-          const timeA = new Date(a.createTime || 0).getTime();
-          const timeB = new Date(b.createTime || 0).getTime();
-          compareValue = timeB - timeA; // 默认降序
-        }
-        
-        // 根据排序方向返回结果
-        return this.sortDirection === 'asc' ? compareValue : -compareValue;
-      });
-      
-      this.productList = filtered;
     },
     
     // 跳转到商品详情
     goToProductDetail(productId) {
+      // 先检查登录状态
+      if (!getToken()) {
+        // 未登录，保存商品ID并跳转到登录页
+        const { setAllowLoginAccess } = require('@/permission')
+        uni.setStorageSync('pendingProductDetail', {
+          productId: productId,
+          fromPage: '/pages/product/list'
+        })
+        
+        uni.showToast({
+          title: '请先登录',
+          icon: 'none',
+          duration: 1500
+        })
+        
+        setTimeout(() => {
+          setAllowLoginAccess(true)
+          uni.navigateTo({
+            url: '/pages/login'
+          })
+        }, 1500)
+        return
+      }
+      
+      // 已登录，正常跳转
       uni.navigateTo({
         url: `/pages/productDetail/productDetail?id=${productId}`
       });
@@ -571,6 +446,7 @@ export default {
     
     // 处理图片加载失败
     handleImageError(event, product) {
+      console.log('图片加载失败:', product.image);
       // 设置默认图片
       event.target.src = '/static/logo.png';
     }
@@ -693,62 +569,9 @@ export default {
   font-weight: 600;
 }
 
-.sort-icon,
-.filter-icon {
+.sort-icon {
   margin-left: 8rpx;
   font-size: 24rpx;
-}
-
-/* 价格筛选面板 */
-.price-filter-panel {
-  padding: 20rpx 30rpx;
-  background: #f9f9f9;
-  border-top: 1rpx solid #eee;
-  border-bottom: 2rpx solid #eee;
-}
-
-.price-inputs {
-  display: flex;
-  align-items: center;
-  gap: 20rpx;
-  margin-bottom: 20rpx;
-}
-
-.price-input {
-  flex: 1;
-  padding: 15rpx 20rpx;
-  background: #fff;
-  border: 1rpx solid #ddd;
-  border-radius: 8rpx;
-  font-size: 26rpx;
-}
-
-.price-separator {
-  font-size: 28rpx;
-  color: #666;
-}
-
-.price-actions {
-  display: flex;
-  gap: 20rpx;
-}
-
-.price-actions button {
-  flex: 1;
-  padding: 20rpx;
-  border-radius: 8rpx;
-  font-size: 28rpx;
-  border: none;
-}
-
-.reset-btn {
-  background: #f5f5f5;
-  color: #666;
-}
-
-.apply-btn {
-  background: #FF6B6B;
-  color: #fff;
 }
 
 /* 首页风格商品卡样式移植 */
@@ -775,21 +598,14 @@ export default {
 }
 .product-image {
   position: relative;
-  width: 100%;
-  height: 0;
-  padding-bottom: 100%; /* 保持正方形比例 */
+  height: 300rpx;
   overflow: hidden;
-  background: #f5f5f5;
 }
 .product-img-el {
-  position: absolute;
-  top: 0;
-  left: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover; /* 充满容器显示，保持图片比例 */
+  object-fit: cover;
   transition: transform 0.5s;
-  background: #fff;
 }
 .product-card:hover .product-img-el {
   transform: scale(1.05);
@@ -910,7 +726,7 @@ export default {
   }
   
   .product-image {
-    padding-bottom: 100%; /* 保持正方形比例 */
+    height: 250rpx;
   }
   
   .product-info {

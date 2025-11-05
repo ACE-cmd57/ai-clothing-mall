@@ -144,27 +144,25 @@
       }
     },
     {
-    	"path" : "pages/orders/address",
-    	"style" : 
-    	{
-    		"navigationBarTitleText" : "收货地址"
-    	}
+      "path": "pages/orders/address",
+      "style": {
+        "navigationBarTitleText": "收货地址"
+      }
     },
     {
-    	"path" : "pages/orders/addresslist",
-    	"style" : 
-    	{
-    		"navigationBarTitleText" : "收货地址",
-    		"navigationStyle": "custom"
-    	}
-	},
-	{
-		"path": "pages/orders/review",
-		"style": {
-			"navigationBarTitleText": "发表评价",
-			"navigationStyle": "custom"
-		}
-	}
+      "path": "pages/orders/addresslist",
+      "style": {
+        "navigationBarTitleText": "收货地址",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/orders/review",
+      "style": {
+        "navigationBarTitleText": "发表评价",
+        "navigationStyle": "custom"
+      }
+    }
   ],
   "tabBar": {
     "color": "#000000",

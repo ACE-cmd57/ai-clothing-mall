@@ -1,16 +1,11 @@
 <template>
   <view class="aitryon-container">
-    <!-- 自定义导航栏 -->
-    <view class="custom-navbar">
-      <view class="navbar-content">
-        <view class="back-btn" @click="goBack">
-          <image src="/static/fanhui.png" class="back-icon" mode="aspectFit"></image>
-        </view>
-        <text class="navbar-title">AI试衣</text>
-        <view class="placeholder"></view>
-      </view>
+    <!-- 返回按钮 -->
+    <view class="back-button" @click="goBack">
+      <view class="back-icon">‹</view>
+      <text class="back-text">返回</text>
     </view>
-
+    
     <view class="cloth-section">
       <!-- 上衣选择 -->
       <view class="cloth-item">
@@ -97,7 +92,7 @@
 
 <script>
 import { chatAPI } from '@/services/api'
-import { listProduct } from '@/api/app/product'
+import { getAITryOnImages } from '@/api/app/product'
 import config from '@/config'
 
 export default {
@@ -112,6 +107,7 @@ export default {
       taskNum: undefined,
       isProcessing: false,
       isSending: false,
+      isLoading: false,
       
       // 索引值
       topIndex: 0,
@@ -121,36 +117,46 @@ export default {
       // 实际URL值
       top_garment_url: '',
       bottom_garment_url: '',
-      person_image_url: '',
+      person_image_url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/02.png',
       
-      // 选项数组（带名称和URL，从数据库加载）
+      // 标记是否从商品详情页传入商品
+      fromProductDetail: false,
+      fromProductDetailType: null, // 'top' 或 'bottom' 或 null
+      
+      // 选项数组（带名称）
       top_garment_urls: [],
       bottom_garment_urls: [],
-      person_image_urls: [],
-      
-      // 配置：分类ID映射（可根据实际分类调整）
-      // 上衣分类ID（如：T恤、衬衫等上衣类别的ID）
-      topCategoryIds: ['3'], // 默认T恤分类ID为3
-      // 下装分类ID（如：裤子、裙子等下装类别的ID）
-      bottomCategoryIds: ['4'], // 默认连衣裙分类ID为4，可根据实际情况调整
-      // 模特分类ID（如果有专门分类，否则可以为空数组）
-      modelCategoryIds: [] // 如果没有专门的模特分类，可以为空
+      person_image_urls: [
+        { name: '模特1', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/02.png' },
+        { name: '模特2', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/01.png' },
+        { name: '模特3', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/03.png' }
+      ]
+    }
+  },
+  onLoad(options) {
+    // 检查是否从商品详情页传入商品信息
+    if (options.productId && options.productImage && options.productName) {
+      // 从商品详情页传入，设置当前商品为默认
+      this.handleProductFromDetail(options)
+    } else {
+      // 正常加载，获取所有商品图片
+      this.loadProductImages()
     }
   },
   computed: {
     topSelectedName() {
-      return this.top_garment_urls[this.topIndex] ? this.top_garment_urls[this.topIndex].name : '请选择上衣'
+      return this.top_garment_urls.length > 0 && this.top_garment_urls[this.topIndex] 
+        ? this.top_garment_urls[this.topIndex].name 
+        : '请选择上衣'
     },
     bottomSelectedName() {
-      return this.bottom_garment_urls[this.bottomIndex] ? this.bottom_garment_urls[this.bottomIndex].name : '请选择下装'
+      return this.bottom_garment_urls.length > 0 && this.bottom_garment_urls[this.bottomIndex] 
+        ? this.bottom_garment_urls[this.bottomIndex].name 
+        : '请选择下装'
     },
     personSelectedName() {
       return this.person_image_urls[this.personIndex] ? this.person_image_urls[this.personIndex].name : '请选择模特'
     }
-  },
-  onLoad() {
-    // 页面加载时从数据库获取图片
-    this.loadTryOnImages()
   },
   beforeDestroy() {
     if (this.intervalId) {
@@ -158,203 +164,273 @@ export default {
     }
   },
   methods: {
-    // 返回上一页
-    goBack() {
-      // 获取页面栈
-      const pages = getCurrentPages()
+    // 处理从商品详情页传入的商品信息
+    handleProductFromDetail(options) {
+      const productImage = decodeURIComponent(options.productImage || '')
+      const productName = decodeURIComponent(options.productName || '商品')
+      const clothType = options.clothType || 'top' // 'top' 或 'bottom'
       
-      if (pages.length > 1) {
-        // 有上一页，使用 navigateBack
-        uni.navigateBack({
-          fail: () => {
-            // 如果返回失败，跳转到"我的"页面
-            this.navigateToMine()
-          }
-        })
-      } else {
-        // 没有上一页，跳转到"我的"页面
-        this.navigateToMine()
-      }
-    },
-    
-    // 跳转到"我的"页面
-    navigateToMine() {
-      // "我的"页面是 tabBar 页面，使用 switchTab
-      uni.switchTab({
-        url: '/pages/mine/index',
-        fail: () => {
-          // 如果 switchTab 失败，使用 redirectTo 作为备选
-          uni.redirectTo({
-            url: '/pages/mine/index'
-          })
-        }
+      console.log('从商品详情页接收商品信息:', {
+        productId: options.productId,
+        productImage: productImage,
+        productName: productName,
+        clothType: clothType
       })
+      
+      // 处理图片URL
+      const processedImageUrl = this.processImageUrl(productImage)
+      
+      // 创建商品对象
+      const productItem = {
+        productId: options.productId,
+        name: productName,
+        url: processedImageUrl
+      }
+      
+      // 标记是从商品详情页传入的
+      this.fromProductDetail = true
+      this.fromProductDetailType = clothType
+      
+      // 根据clothType设置到对应的列表
+      if (clothType === 'top') {
+        // 设置为上衣，直接设置为第一个（因为列表是空的）
+        this.top_garment_urls = [productItem]
+        this.top_garment_url = processedImageUrl
+        this.topIndex = 0
+        // 下装保持为空，不设置内容
+      } else {
+        // 设置为下装，直接设置为第一个（因为列表是空的）
+        this.bottom_garment_urls = [productItem]
+        this.bottom_garment_url = processedImageUrl
+        this.bottomIndex = 0
+        // 上衣保持为空，不设置内容
+      }
+      
+      // 加载其他商品图片（只填充未选择的类型，已选择的类型已有商品，不再填充）
+      // 这样用户可以选择其他商品，但不会覆盖已传入的商品
+      this.loadProductImages()
     },
     
     // 处理图片URL，支持多种路径格式
     processImageUrl(imageUrl) {
-      if (!imageUrl || String(imageUrl).trim() === '' || String(imageUrl).trim() === 'null') {
+      if (!imageUrl || imageUrl === '/static/logo.png') {
         return '/static/logo.png'
       }
-      
-      let processedUrl = String(imageUrl).trim()
-      
-      // 如果是完整URL（http:// 或 https://），直接使用
-      if (processedUrl.startsWith('http://') || processedUrl.startsWith('https://')) {
-        return processedUrl
+      // 如果已经是完整的HTTP/HTTPS链接（网络图片），直接返回
+      if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+        return imageUrl
       }
-      // 如果是 /profile/ 路径（后端上传的文件），需要拼接baseUrl
-      else if (processedUrl.startsWith('/profile/')) {
-        const baseUrl = config.baseUrl || 'http://localhost:8080'
-        return baseUrl + processedUrl
-      }
-      // 如果是 /static/ 路径（前端静态资源），保持原样
-      else if (processedUrl.startsWith('/static/')) {
-        return processedUrl
-      }
-      // 如果是相对路径，添加/前缀
-      else if (!processedUrl.startsWith('/')) {
-        return '/' + processedUrl
-      }
-      // 其他情况保持原样
-      return processedUrl
+      // 如果是相对路径，拼接基础URL
+      return config.baseUrl + imageUrl
     },
     
-    // 从数据库加载试衣图片
-    async loadTryOnImages() {
-      uni.showLoading({ title: '加载中...' })
-      
+    // 加载商品图片列表
+    async loadProductImages() {
+      this.isLoading = true
       try {
-        // 并行加载上衣、下装和模特图片
-        const [topProducts, bottomProducts, modelProducts] = await Promise.all([
-          // 加载上衣商品（通过分类ID筛选）
-          this.loadProductsByCategoryIds(this.topCategoryIds),
-          // 加载下装商品（通过分类ID筛选）
-          this.loadProductsByCategoryIds(this.bottomCategoryIds),
-          // 加载模特（通过分类ID筛选，如果没有分类则使用默认模特）
-          this.loadProductsByCategoryIds(this.modelCategoryIds)
-        ])
+        const res = await getAITryOnImages()
+        const products = res.data || res || []
         
-        // 处理上衣数据
-        this.top_garment_urls = topProducts.map(product => ({
-          name: product.productName || '上衣',
-          url: this.processImageUrl(product.neturl || product.thumb)
-        }))
-        
-        // 处理下装数据
-        this.bottom_garment_urls = bottomProducts.map(product => ({
-          name: product.productName || '下装',
-          url: this.processImageUrl(product.neturl || product.thumb)
-        }))
-        
-        // 处理模特数据（如果没有数据，使用默认模特）
-        if (modelProducts.length > 0) {
-          this.person_image_urls = modelProducts.map(product => ({
-            name: product.productName || '模特',
-            url: this.processImageUrl(product.neturl || product.thumb)
-          }))
-        } else {
-          // 如果没有模特分类，使用默认模特（可以保留原有逻辑或从数据库单独查询）
-          this.person_image_urls = [
-            { name: '模特1', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/02.png' },
-            { name: '模特2', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/01.png' },
-            { name: '模特3', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/03.png' }
-          ]
-        }
-        
-        // 设置默认选中的第一个选项
-        if (this.top_garment_urls.length > 0) {
-          this.topIndex = 0
-          this.top_garment_url = this.top_garment_urls[0].url
-        }
-        if (this.bottom_garment_urls.length > 0) {
-          this.bottomIndex = 0
-          this.bottom_garment_url = this.bottom_garment_urls[0].url
-        }
-        if (this.person_image_urls.length > 0) {
-          this.personIndex = 0
-          this.person_image_url = this.person_image_urls[0].url
-        }
-        
-        // 如果都没有数据，显示提示
-        if (this.top_garment_urls.length === 0 && this.bottom_garment_urls.length === 0) {
+        if (products.length === 0) {
           uni.showToast({
-            title: '暂无商品数据',
-            icon: 'none',
-            duration: 2000
+            title: '暂无商品图片',
+            icon: 'none'
           })
+          // 使用默认图片
+          this.top_garment_urls = [
+            { name: '暂无商品', url: '/static/logo.png' }
+          ]
+          this.bottom_garment_urls = [
+            { name: '暂无商品', url: '/static/logo.png' }
+          ]
+          this.top_garment_url = '/static/logo.png'
+          this.bottom_garment_url = '/static/logo.png'
+          return
+        }
+        
+        // 处理商品数据，转换为前端需要的格式
+        const processedProducts = products.map(product => {
+          const imageUrl = this.processImageUrl(product.url)
+          return {
+            productId: product.productId,
+            name: product.name || '商品',
+            url: imageUrl,
+            categoryId: product.categoryId
+          }
+        })
+        
+        // 根据商品名称判断是上衣还是下装
+        // 如果商品名称包含"上衣"、"T恤"、"衬衫"、"外套"等关键词，归为上衣
+        // 如果商品名称包含"下装"、"裤子"、"裙"等关键词，归为下装
+        // 否则按照索引分割：前一半归为上衣，后一半归为下装
+        const tops = []
+        const bottoms = []
+        
+        processedProducts.forEach(product => {
+          const name = product.name.toLowerCase()
+          if (name.includes('上衣') || name.includes('t恤') || name.includes('衬衫') || 
+              name.includes('外套') || name.includes('卫衣') || name.includes('毛衣') ||
+              name.includes('夹克') || name.includes('西装')) {
+            tops.push(product)
+          } else if (name.includes('下装') || name.includes('裤子') || name.includes('裙') ||
+                     name.includes('短裤') || name.includes('长裤') || name.includes('牛仔裤')) {
+            bottoms.push(product)
+          } else {
+            // 无法判断的，先放到上衣列表
+            tops.push(product)
+          }
+        })
+        
+        // 如果是从商品详情页传入的，不要自动分配商品到未选择的类型
+        // 只有在正常加载（非商品详情页传入）时才进行自动分配
+        if (!this.fromProductDetail) {
+          // 如果上衣或下装为空，从另一个列表分配一些商品
+          if (tops.length === 0 && bottoms.length > 0) {
+            const half = Math.ceil(bottoms.length / 2)
+            tops.push(...bottoms.slice(0, half))
+          } else if (bottoms.length === 0 && tops.length > 0) {
+            const half = Math.ceil(tops.length / 2)
+            bottoms.push(...tops.slice(half))
+          }
+          
+          // 如果都为空（理论上不会发生），使用默认图片
+          if (tops.length === 0 && bottoms.length === 0) {
+            tops.push({ name: '暂无商品', url: '/static/logo.png' })
+            bottoms.push({ name: '暂无商品', url: '/static/logo.png' })
+          }
+        }
+        
+        // 处理上衣列表
+        if (this.fromProductDetail && this.fromProductDetailType === 'top') {
+          // 如果是从商品详情页传入的上衣，只追加其他上衣商品到列表，不替换当前选中的
+          const currentTop = this.top_garment_urls[0]
+          if (currentTop) {
+            // 过滤掉已存在的商品，只追加新的上衣商品
+            const otherTops = tops.filter(item => item.url !== currentTop.url)
+            this.top_garment_urls = [currentTop, ...otherTops]
+          } else {
+            // 如果列表为空，使用加载的商品
+            this.top_garment_urls = tops.length > 0 ? tops : []
+            if (this.top_garment_urls.length > 0 && !this.top_garment_url) {
+              this.top_garment_url = this.top_garment_urls[0].url
+              this.topIndex = 0
+            }
+          }
+          // 下装列表保持为空，不设置任何内容
+          // bottoms 列表不会被填充到 bottom_garment_urls
+        } else if (this.fromProductDetail && this.fromProductDetailType === 'bottom') {
+          // 如果是从商品详情页传入的下装，上衣列表保持为空，不设置任何内容
+          // tops 列表不会被填充到 top_garment_urls
+          
+          // 处理下装列表
+          const currentBottom = this.bottom_garment_urls[0]
+          if (currentBottom) {
+            // 过滤掉已存在的商品，只追加新的下装商品
+            const otherBottoms = bottoms.filter(item => item.url !== currentBottom.url)
+            this.bottom_garment_urls = [currentBottom, ...otherBottoms]
+          } else {
+            // 如果列表为空，使用加载的商品
+            this.bottom_garment_urls = bottoms.length > 0 ? bottoms : []
+            if (this.bottom_garment_urls.length > 0 && !this.bottom_garment_url) {
+              this.bottom_garment_url = this.bottom_garment_urls[0].url
+              this.bottomIndex = 0
+            }
+          }
+        } else {
+          // 正常加载（非商品详情页传入），处理两个列表
+          if (this.top_garment_urls.length > 0 && this.top_garment_url) {
+            // 已经有商品（可能是用户手动选择的），追加新商品
+            const existingTop = this.top_garment_urls.find(item => item.url === this.top_garment_url)
+            if (!existingTop) {
+              this.top_garment_urls = [this.top_garment_urls[0], ...tops]
+            } else {
+              const otherTops = tops.filter(item => item.url !== this.top_garment_url)
+              this.top_garment_urls = [this.top_garment_urls[0], ...otherTops]
+            }
+          } else {
+            // 没有商品，直接使用加载的商品
+            this.top_garment_urls = tops.length > 0 ? tops : []
+            if (this.top_garment_urls.length > 0 && !this.top_garment_url) {
+              this.top_garment_url = this.top_garment_urls[0].url
+              this.topIndex = 0
+            }
+          }
+          
+          if (this.bottom_garment_urls.length > 0 && this.bottom_garment_url) {
+            // 已经有商品（可能是用户手动选择的），追加新商品
+            const existingBottom = this.bottom_garment_urls.find(item => item.url === this.bottom_garment_url)
+            if (!existingBottom) {
+              this.bottom_garment_urls = [this.bottom_garment_urls[0], ...bottoms]
+            } else {
+              const otherBottoms = bottoms.filter(item => item.url !== this.bottom_garment_url)
+              this.bottom_garment_urls = [this.bottom_garment_urls[0], ...otherBottoms]
+            }
+          } else {
+            // 没有商品，直接使用加载的商品
+            this.bottom_garment_urls = bottoms.length > 0 ? bottoms : []
+            if (this.bottom_garment_urls.length > 0 && !this.bottom_garment_url) {
+              this.bottom_garment_url = this.bottom_garment_urls[0].url
+              this.bottomIndex = 0
+            }
+          }
         }
         
       } catch (error) {
-        console.error('加载试衣图片失败:', error)
+        console.error('加载商品图片失败:', error)
         uni.showToast({
-          title: '加载失败，请重试',
+          title: '加载商品图片失败',
           icon: 'none'
         })
-        // 加载失败时使用默认数据（可选）
-        this.initDefaultImages()
+        // 使用默认图片
+        this.top_garment_urls = [
+          { name: '加载失败', url: '/static/logo.png' }
+        ]
+        this.bottom_garment_urls = [
+          { name: '加载失败', url: '/static/logo.png' }
+        ]
+        this.top_garment_url = '/static/logo.png'
+        this.bottom_garment_url = '/static/logo.png'
       } finally {
-        uni.hideLoading()
+        this.isLoading = false
       }
     },
     
-    // 根据分类ID加载商品
-    async loadProductsByCategoryIds(categoryIds) {
-      if (!categoryIds || categoryIds.length === 0) {
-        return []
-      }
-      
-      try {
-        // 并行查询所有分类的商品
-        const promises = categoryIds.map(categoryId => 
-          listProduct({
-            categoryId: categoryId,
-            status: 0, // 只获取上架的商品
-            pageNum: 1,
-            pageSize: 100 // 获取足够多的商品
-          })
-        )
-        
-        const results = await Promise.all(promises)
-        
-        // 合并所有结果
-        let allProducts = []
-        results.forEach(res => {
-          const products = res.rows || res.data || []
-          allProducts = allProducts.concat(products)
+    goBack() {
+      // 检查是否有上一页可以返回
+      const pages = getCurrentPages()
+      if (pages.length > 1) {
+        // 有上一页，使用 navigateBack
+        uni.navigateBack({
+          delta: 1,
+          fail: (err) => {
+            console.error('返回失败:', err)
+            // 如果返回失败，尝试跳转到首页
+            this.fallbackToHome()
+          }
         })
-        
-        return allProducts
-      } catch (error) {
-        console.error('加载商品失败:', error)
-        return []
+      } else {
+        // 没有上一页，跳转到首页
+        this.fallbackToHome()
       }
     },
     
-    // 初始化默认图片（作为备用）
-    initDefaultImages() {
-      this.top_garment_urls = [
-        { name: '上衣1', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_clothes/03.jpg' },
-        { name: '上衣2', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_clothes/04.png' }
-      ]
-      this.bottom_garment_urls = [
-        { name: '下装1', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_clothes/06.jpg' },
-        { name: '下装2', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_clothes/07.webp' }
-      ]
-      this.person_image_urls = [
-        { name: '模特1', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/02.png' },
-        { name: '模特2', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/01.png' }
-      ]
-      
-      if (this.top_garment_urls.length > 0) {
-        this.top_garment_url = this.top_garment_urls[0].url
-      }
-      if (this.bottom_garment_urls.length > 0) {
-        this.bottom_garment_url = this.bottom_garment_urls[0].url
-      }
-      if (this.person_image_urls.length > 0) {
-        this.person_image_url = this.person_image_urls[0].url
-      }
+    // 回退到首页（当无法返回时使用）
+    fallbackToHome() {
+      uni.switchTab({
+        url: '/pages/index',
+        fail: () => {
+          // 如果 switchTab 也失败，尝试使用 navigateTo
+          uni.navigateTo({
+            url: '/pages/index',
+            fail: () => {
+              // 最后的回退方案：使用 reLaunch
+              uni.reLaunch({
+                url: '/pages/index'
+              })
+            }
+          })
+        }
+      })
     },
     
     getPlaceholder() {
@@ -363,23 +439,17 @@ export default {
     
     onTopChange(e) {
       this.topIndex = e.detail.value
-      if (this.top_garment_urls[this.topIndex]) {
-        this.top_garment_url = this.top_garment_urls[this.topIndex].url
-      }
+      this.top_garment_url = this.top_garment_urls[this.topIndex].url
     },
     
     onBottomChange(e) {
       this.bottomIndex = e.detail.value
-      if (this.bottom_garment_urls[this.bottomIndex]) {
-        this.bottom_garment_url = this.bottom_garment_urls[this.bottomIndex].url
-      }
+      this.bottom_garment_url = this.bottom_garment_urls[this.bottomIndex].url
     },
     
     onPersonChange(e) {
       this.personIndex = e.detail.value
-      if (this.person_image_urls[this.personIndex]) {
-        this.person_image_url = this.person_image_urls[this.personIndex].url
-      }
+      this.person_image_url = this.person_image_urls[this.personIndex].url
     },
     
     async sendMessage() {
@@ -604,51 +674,36 @@ export default {
   min-height: 100vh;
   background: linear-gradient(135deg, #f5f7fa 0%, #e4edf9 100%);
   padding: 20rpx;
-  padding-top: 120rpx;
   box-sizing: border-box;
+  position: relative;
 }
 
-/* 自定义导航栏 */
-.custom-navbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  background: #fff;
-  box-shadow: 0 2rpx 10rpx rgba(0, 0, 0, 0.05);
-}
-
-.navbar-content {
-  padding: 30rpx;
+.back-button {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-}
-
-.back-btn {
-  width: 60rpx;
-  height: 60rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  margin-bottom: 20rpx;
+  padding: 10rpx 20rpx;
+  width: fit-content;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  
+  &:active {
+    opacity: 0.7;
+  }
 }
 
 .back-icon {
-  width: 40rpx;
-  height: 40rpx;
+  font-size: 48rpx;
+  color: #2d3748;
+  font-weight: bold;
+  line-height: 1;
+  margin-right: 8rpx;
 }
 
-.navbar-title {
-  font-size: 36rpx;
-  font-weight: 600;
-  color: #333;
-  flex: 1;
-  text-align: center;
-}
-
-.placeholder {
-  width: 60rpx;
+.back-text {
+  font-size: 28rpx;
+  color: #2d3748;
+  font-weight: 500;
 }
 
 .cloth-section {

@@ -1,6 +1,9 @@
 package com.ruoyi.mall.controller;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import javax.servlet.http.HttpServletResponse;
 
@@ -104,5 +107,35 @@ public class AppMallProductController extends BaseController
     public AjaxResult remove(@PathVariable String[] productIds)
     {
         return toAjax(appMallProductService.deleteAppMallProductByProductIds(productIds));
+    }
+    
+    /**
+     * 获取AI试衣商品图片列表（移动端）
+     * 返回所有有neturl的商品图片，用于AI试衣功能
+     */
+    @Anonymous
+    @GetMapping("/app/aitryon/images")
+    public AjaxResult getAITryOnImages()
+    {
+        // 查询所有有neturl且上架的商品（不使用分页）
+        AppMallProduct query = new AppMallProduct();
+        query.setStatus(0); // 0-上架
+        // 注意：这里不使用startPage()，因为需要获取所有商品
+        List<AppMallProduct> products = appMallProductService.selectAppMallProductList(query);
+        
+        // 过滤出有neturl的商品，并转换为前端需要的格式
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (AppMallProduct p : products) {
+            if (p.getNeturl() != null && !p.getNeturl().trim().isEmpty()) {
+                Map<String, Object> item = new HashMap<>();
+                item.put("productId", p.getProductId());
+                item.put("name", p.getProductName());
+                item.put("url", p.getNeturl());
+                item.put("categoryId", p.getCategoryId());
+                result.add(item);
+            }
+        }
+        
+        return success(result);
     }
 }

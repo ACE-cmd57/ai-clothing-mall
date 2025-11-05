@@ -1,6 +1,7 @@
 package com.ruoyi.mall.mapper;
 
 import java.util.List;
+
 import com.ruoyi.mall.domain.AppMallProductSku;
 
 /**
@@ -58,4 +59,22 @@ public interface AppMallProductSkuMapper
      * @return 结果
      */
     public int deleteAppMallProductSkuBySkuIds(String[] skuIds);
+
+    /**
+     * 减少SKU库存（原子操作）
+     * 
+     * @param skuId SKU ID
+     * @param count 减少的数量
+     * @return 更新的行数，如果库存不足则返回0
+     */
+    public int decreaseStock(String skuId, Long count);
+
+    /**
+     * 增加SKU库存（恢复库存）
+     * 
+     * @param skuId SKU ID
+     * @param count 增加的数量
+     * @return 更新的行数
+     */
+    public int increaseStock(String skuId, Long count);
 }

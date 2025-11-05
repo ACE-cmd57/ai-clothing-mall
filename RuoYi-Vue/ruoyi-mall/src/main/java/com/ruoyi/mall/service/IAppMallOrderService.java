@@ -1,9 +1,11 @@
 package com.ruoyi.mall.service;
 
 import java.util.List;
+
 import com.ruoyi.mall.domain.AppMallOrder;
-import com.ruoyi.mall.domain.vo.AppMallOrderVO;
+import com.ruoyi.mall.domain.dto.AppMallCreateOrderDTO;
 import com.ruoyi.mall.domain.vo.AppMallOrderDetailVO;
+import com.ruoyi.mall.domain.vo.AppMallOrderVO;
 
 /**
  * 订单主Service接口
@@ -77,5 +79,13 @@ public interface IAppMallOrderService
      * @return 结果
      */
     public int deleteOrderByOrderId(Long orderId);
+    
+    /**
+     * 创建订单（包含订单明细）
+     * 
+     * @param createOrderDTO 创建订单DTO
+     * @return 订单ID
+     */
+    public Long createOrder(AppMallCreateOrderDTO createOrderDTO);
 }
 

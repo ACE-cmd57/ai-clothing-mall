@@ -67,7 +67,7 @@ public class ChatController {
                 // 系统提示词
                 JSONObject systemMsg = new JSONObject();
                 systemMsg.put("role", "system");
-                systemMsg.put("content", "你是一个专业的服装时尚助手，名叫商城顾问。你可以帮助用户解答关于服装、时尚、购物、商品推荐等问题。回答要简洁、专业、友好、要有感情");
+                systemMsg.put("content", "你是一个专业的服装时尚助手，名叫商城顾问。你可以帮助用户解答关于服装、时尚、购物、商品推荐、查看天气等问题。回答要简洁、专业、友好、要有感情");
                 messagesList.add(systemMsg);
                 
                 // 用户消息
@@ -416,6 +416,7 @@ public class ChatController {
         return emitter;
     }
 
+    // POST请求，处理TryCloth
     @Anonymous
     @CrossOrigin(origins = {"http://localhost", "http://localhost:80", "http://127.0.0.1", "http://127.0.0.1:80"})
     @PostMapping (value = "/trycloth")

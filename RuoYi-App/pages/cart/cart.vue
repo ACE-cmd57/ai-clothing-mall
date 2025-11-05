@@ -59,7 +59,7 @@
 
     <!-- 空购物车 -->
     <view class="cart-empty" v-else>
-      <image src="/static/logo.png" mode="aspectFit" class="empty-image"></image>
+      <image src="/static/images/tabbar/gwc.png" mode="aspectFit" class="empty-image"></image>
       <text class="empty-text">购物车空空如也</text>
       <view class="empty-btn" @click="goShopping">
         <text>去逛逛</text>
@@ -277,6 +277,13 @@ export default {
       } else {
         // 去结算
         const cartIds = checkedItems.map(item => item.cartId).join(',')
+        if (!cartIds || cartIds.length === 0) {
+          uni.showToast({
+            title: '请选择要结算的商品',
+            icon: 'none'
+          })
+          return
+        }
         uni.navigateTo({
           url: `/pages/order/confirm?cartIds=${cartIds}`
         })

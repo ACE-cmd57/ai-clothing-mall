@@ -11,94 +11,94 @@ import com.ruoyi.common.core.domain.BaseEntity;
  * 商品评价对象 mall_product_review
  * 
  * @author ruoyi
- * @date 2025-10-30
+ * @date 2025-01-01
  */
 public class AppMallProductReview extends BaseEntity
 {
     private static final long serialVersionUID = 1L;
 
     /** 评价ID */
-    private String reviewId;
+    private Long reviewId;
 
     /** 被评价商品ID */
     @Excel(name = "被评价商品ID")
-    private String spuId;
+    private Long spuId;
 
     /** 评价人ID */
     @Excel(name = "评价人ID")
-    private String userId;
+    private Long userId;
 
     /** 来源订单ID */
     @Excel(name = "来源订单ID")
-    private String orderId;
+    private Long orderId;
 
     /** 评分（1-5星） */
     @Excel(name = "评分", readConverterExp = "1=-5星")
-    private String rating;
+    private Integer rating;
 
     /** 评价内容 */
     @Excel(name = "评价内容")
     private String content;
 
     /** 评价图片列表（JSON数组） */
-    @Excel(name = "评价图片列表", readConverterExp = "J=SON数组")
+    @Excel(name = "评价图片列表")
     private String imageList;
 
     /** 评价时间 */
-    @JsonFormat(pattern = "yyyy-MM-dd")
-    @Excel(name = "评价时间", width = 30, dateFormat = "yyyy-MM-dd")
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @Excel(name = "评价时间", width = 30, dateFormat = "yyyy-MM-dd HH:mm:ss")
     private Date reviewTime;
 
     /** 状态 */
     @Excel(name = "状态")
     private Integer status;
 
-    public void setReviewId(String reviewId) 
+    public void setReviewId(Long reviewId) 
     {
         this.reviewId = reviewId;
     }
 
-    public String getReviewId() 
+    public Long getReviewId() 
     {
         return reviewId;
     }
 
-    public void setSpuId(String spuId) 
+    public void setSpuId(Long spuId) 
     {
         this.spuId = spuId;
     }
 
-    public String getSpuId() 
+    public Long getSpuId() 
     {
         return spuId;
     }
 
-    public void setUserId(String userId) 
+    public void setUserId(Long userId) 
     {
         this.userId = userId;
     }
 
-    public String getUserId() 
+    public Long getUserId() 
     {
         return userId;
     }
 
-    public void setOrderId(String orderId) 
+    public void setOrderId(Long orderId) 
     {
         this.orderId = orderId;
     }
 
-    public String getOrderId() 
+    public Long getOrderId() 
     {
         return orderId;
     }
 
-    public void setRating(String rating) 
+    public void setRating(Integer rating) 
     {
         this.rating = rating;
     }
 
-    public String getRating() 
+    public Integer getRating() 
     {
         return rating;
     }

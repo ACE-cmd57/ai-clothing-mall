@@ -6,8 +6,21 @@
         <view class="back-btn" @click="goBack">
           <image src="/static/fanhui.png" class="back-icon" mode="aspectFit"></image>
         </view>
-        <text class="navbar-title">我的订单</text>
-        <view class="placeholder"></view>
+        <!-- 搜索框 -->
+        <view class="navbar-search-box">
+          <text class="search-icon">🔍</text>
+          <input 
+            type="text" 
+            placeholder="搜索 我的订单" 
+            v-model="searchKeyword" 
+            @confirm="handleSearch"
+            @input="handleSearchInput"
+          />
+          <text v-if="searchKeyword" class="clear-icon" @click="clearSearch">✕</text>
+        </view>
+        <view class="address-btn" @click="goToAddress">
+          <image src="/static/dizhi.png" class="address-icon" mode="aspectFit"></image>
+        </view>
       </view>
     </view>
 
@@ -30,6 +43,60 @@
       </scroll-view>
     </view>
 
+    <!-- 筛选栏 -->
+    <view class="filter-container">
+      <!-- 筛选栏 -->
+      <view class="filter-bar">
+        <view 
+          class="filter-item" 
+          :class="{ active: sortType === 'time' }" 
+          @click="handleSort('time')"
+        >
+          时间
+          <text class="sort-icon">{{ sortType === 'time' ? (sortDirection === 'desc' ? '↓' : '↑') : '' }}</text>
+        </view>
+        <view 
+          class="filter-item" 
+          :class="{ active: sortType === 'amount' }" 
+          @click="handleSort('amount')"
+        >
+          金额
+          <text class="sort-icon">{{ sortType === 'amount' ? (sortDirection === 'desc' ? '↓' : '↑') : '' }}</text>
+        </view>
+        <view 
+          class="filter-item" 
+          :class="{ active: showPriceFilter }" 
+          @click="togglePriceFilter"
+        >
+          价格筛选
+          <text class="filter-icon">{{ showPriceFilter ? '▼' : '▶' }}</text>
+        </view>
+      </view>
+      
+      <!-- 价格筛选面板 -->
+      <view v-if="showPriceFilter" class="price-filter-panel">
+        <view class="price-inputs">
+          <input 
+            type="number" 
+            placeholder="最低价格" 
+            v-model="priceRange.min" 
+            class="price-input"
+          />
+          <text class="price-separator">-</text>
+          <input 
+            type="number" 
+            placeholder="最高价格" 
+            v-model="priceRange.max" 
+            class="price-input"
+          />
+        </view>
+        <view class="price-actions">
+          <button class="reset-btn" @click="resetPriceFilter">重置</button>
+          <button class="apply-btn" @click="applyPriceFilter">确定</button>
+        </view>
+      </view>
+    </view>
+
     <!-- 订单列表 -->
     <scroll-view 
       scroll-y 
@@ -47,7 +114,7 @@
         <text class="refresh-text">{{ isRefreshing ? '刷新中...' : '下拉刷新' }}</text>
       </view>
       <!-- 空状态 -->
-      <view v-if="orderList.length === 0 && !isLoading" class="empty-state">
+      <view v-if="filteredOrderList.length === 0 && !isLoading" class="empty-state">
         <image src="/static/images/icon/empty-order.png" class="empty-icon" mode="aspectFit"></image>
         <text class="empty-text">暂无订单</text>
         <button class="go-shopping-btn" @click="goShopping">去逛逛</button>
@@ -56,7 +123,7 @@
       <!-- 订单列表 -->
       <view v-else class="order-list">
         <view 
-          v-for="order in orderList" 
+          v-for="order in filteredOrderList" 
           :key="order.id"
           class="order-item"
           @click="goToOrderDetail(order.id)"
@@ -238,7 +305,18 @@ export default {
       currentOrderId: null,
       selectedPaymentMethod: '',
       // 是否首次加载
-      isFirstLoad: true
+      isFirstLoad: true,
+      // 搜索和筛选
+      searchKeyword: '',
+      sortType: 'time', // 排序类型：time(时间), amount(金额)
+      sortDirection: 'desc', // 排序方向：asc(升序), desc(降序)
+      showPriceFilter: false, // 是否显示价格筛选面板
+      priceRange: {
+        min: '',
+        max: ''
+      },
+      // 筛选后的订单列表（用于前端筛选）
+      filteredOrderList: []
     }
   },
   onLoad(options) {
@@ -294,7 +372,42 @@ export default {
     
     // 返回上一页
     goBack() {
-      uni.navigateBack()
+      // 获取页面栈
+      const pages = getCurrentPages()
+      
+      if (pages.length > 1) {
+        // 有上一页，使用 navigateBack
+        uni.navigateBack({
+          fail: () => {
+            // 如果返回失败，跳转到"我的"页面
+            this.navigateToMine()
+          }
+        })
+      } else {
+        // 没有上一页，跳转到"我的"页面
+        this.navigateToMine()
+      }
+    },
+    
+    // 跳转到"我的"页面
+    navigateToMine() {
+      // "我的"页面是 tabBar 页面，使用 switchTab
+      uni.switchTab({
+        url: '/pages/mine/index',
+        fail: () => {
+          // 如果 switchTab 失败，使用 redirectTo 作为备选
+          uni.redirectTo({
+            url: '/pages/mine/index'
+          })
+        }
+      })
+    },
+    
+    // 跳转到地址管理页面
+    goToAddress() {
+      uni.navigateTo({
+        url: '/pages/orders/addresslist'
+      })
     },
     
     // 检查登录状态
@@ -311,7 +424,7 @@ export default {
             const { setAllowLoginAccess } = require('@/permission');
             setAllowLoginAccess(true);
           } catch (error) {
-            console.warn('设置登录授权失败:', error);
+            // 设置失败，静默处理
           }
           
           // 跳转到登录页面
@@ -329,7 +442,12 @@ export default {
       this.activeTab = index
       this.page = 1
       this.orderList = []
+      this.filteredOrderList = []
       this.noMore = false
+      this.searchKeyword = ''
+      this.priceRange.min = ''
+      this.priceRange.max = ''
+      this.showPriceFilter = false
       this.loadOrders()
     },
     
@@ -406,11 +524,17 @@ export default {
         if (orders.length === 0) {
           this.noMore = true
         } else {
-          this.orderList = [...this.orderList, ...orders]
+          if (this.page === 1) {
+            this.orderList = orders
+          } else {
+            this.orderList = [...this.orderList, ...orders]
+          }
         }
         
+        // 应用筛选和排序
+        this.applyFilters()
+        
       } catch (error) {
-        console.error('加载订单失败:', error)
         uni.showToast({
           title: '加载失败，请重试',
           icon: 'none'
@@ -467,6 +591,7 @@ export default {
       this.showRefreshTip = true
       this.page = 1
       this.orderList = []
+      this.filteredOrderList = []
       this.noMore = false
       this.loadOrders()
     },
@@ -478,7 +603,10 @@ export default {
     
     // 加载更多
     loadMore() {
-      if (!this.noMore && !this.isLoading) {
+      // 注意：加载更多时，由于筛选是在前端进行的，所以需要重新加载所有数据
+      // 这里暂时禁用加载更多功能，或者可以改为后端筛选
+      // 如果需要支持加载更多，应该将筛选参数传递给后端
+      if (!this.noMore && !this.isLoading && !this.searchKeyword && !this.priceRange.min && !this.priceRange.max) {
         this.page++
         this.loadOrders()
       }
@@ -616,11 +744,10 @@ export default {
     
     // 去评价
     goToReview(orderId) {
-      uni.showToast({
-        title: '跳转评价页面',
-        icon: 'none'
+      // 跳转到评价页面，传递订单ID和来源页面标识
+      uni.navigateTo({
+        url: `/pages/orders/review?orderId=${orderId}&fromPage=list`
       })
-      // TODO: 跳转到评价页面
     },
     
     // 删除订单
@@ -666,6 +793,112 @@ export default {
       uni.switchTab({
         url: '/pages/index'
       })
+    },
+    
+    // 搜索输入处理
+    handleSearchInput() {
+      // 实时搜索，延迟执行
+      clearTimeout(this.searchTimer)
+      this.searchTimer = setTimeout(() => {
+        this.applyFilters()
+      }, 300)
+    },
+    
+    // 搜索确认
+    handleSearch() {
+      this.applyFilters()
+    },
+    
+    // 清除搜索
+    clearSearch() {
+      this.searchKeyword = ''
+      this.applyFilters()
+    },
+    
+    // 排序处理
+    handleSort(type) {
+      if (this.sortType === type) {
+        // 同一类型切换排序方向
+        this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc'
+      } else {
+        // 切换排序类型
+        this.sortType = type
+        this.sortDirection = 'desc'
+      }
+      this.applyFilters()
+    },
+    
+    // 切换价格筛选面板
+    togglePriceFilter() {
+      this.showPriceFilter = !this.showPriceFilter
+    },
+    
+    // 重置价格筛选
+    resetPriceFilter() {
+      this.priceRange.min = ''
+      this.priceRange.max = ''
+      this.applyFilters()
+    },
+    
+    // 应用价格筛选
+    applyPriceFilter() {
+      this.showPriceFilter = false
+      this.applyFilters()
+    },
+    
+    // 应用所有筛选和排序
+    applyFilters() {
+      let filtered = [...this.orderList]
+      
+      // 1. 搜索筛选（按订单号或商品名称）
+      if (this.searchKeyword && this.searchKeyword.trim()) {
+        const keyword = this.searchKeyword.trim().toLowerCase()
+        filtered = filtered.filter(order => {
+          // 搜索订单号
+          if (order.orderNo && order.orderNo.toLowerCase().includes(keyword)) {
+            return true
+          }
+          // 搜索商品名称
+          if (order.products && order.products.some(product => 
+            product.name && product.name.toLowerCase().includes(keyword)
+          )) {
+            return true
+          }
+          return false
+        })
+      }
+      
+      // 2. 价格范围筛选
+      if (this.priceRange.min || this.priceRange.max) {
+        filtered = filtered.filter(order => {
+          const amount = parseFloat(order.totalAmount) || 0
+          const min = this.priceRange.min ? parseFloat(this.priceRange.min) : 0
+          const max = this.priceRange.max ? parseFloat(this.priceRange.max) : Infinity
+          return amount >= min && amount <= max
+        })
+      }
+      
+      // 3. 排序
+      filtered.sort((a, b) => {
+        let compareValue = 0
+        
+        if (this.sortType === 'time') {
+          // 按时间排序
+          const timeA = new Date(a.createTime || 0).getTime()
+          const timeB = new Date(b.createTime || 0).getTime()
+          compareValue = timeA - timeB
+        } else if (this.sortType === 'amount') {
+          // 按金额排序
+          const amountA = parseFloat(a.totalAmount) || 0
+          const amountB = parseFloat(b.totalAmount) || 0
+          compareValue = amountA - amountB
+        }
+        
+        // 根据排序方向返回结果
+        return this.sortDirection === 'asc' ? compareValue : -compareValue
+      })
+      
+      this.filteredOrderList = filtered
     }
   }
 }
@@ -710,16 +943,51 @@ export default {
   height: 40rpx;
 }
 
-.navbar-title {
-  font-size: 36rpx;
-  font-weight: 600;
-  color: #333;
+/* 导航栏搜索框 */
+.navbar-search-box {
   flex: 1;
-  text-align: center;
+  display: flex;
+  align-items: center;
+  padding: 12rpx 24rpx;
+  background: #f5f5f5;
+  margin: 0 20rpx;
+  border-radius: 50rpx;
+  height: 60rpx;
 }
 
-.placeholder {
-  width: 60rpx;
+.navbar-search-box .search-icon {
+  font-size: 28rpx;
+  color: #999;
+  margin-right: 10rpx;
+}
+
+.navbar-search-box input {
+  flex: 1;
+  margin-top: 2rpx;
+  font-size: 26rpx;
+  color: #333;
+  background: transparent;
+}
+
+.navbar-search-box .clear-icon {
+  font-size: 24rpx;
+  color: #999;
+  padding: 0 8rpx;
+  margin-left: 8rpx;
+}
+
+.address-btn {
+  width: 80rpx;
+  height: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  cursor: pointer;
+}
+
+.address-icon {
+  width: 40rpx;
+  height: 40rpx;
 }
 
 /* 下拉刷新指示器 */
@@ -749,6 +1017,98 @@ export default {
   z-index: 999;
   background: #fff;
   border-bottom: 1rpx solid #eee;
+}
+
+/* 搜索和筛选容器 */
+.filter-container {
+  position: fixed;
+  top: 190rpx;
+  left: 0;
+  right: 0;
+  z-index: 998;
+  background: #fff;
+  border-bottom: 1rpx solid #eee;
+}
+
+/* 筛选栏 */
+.filter-bar {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 30rpx;
+  border-top: 1rpx solid #eee;
+}
+
+.filter-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 15rpx 20rpx;
+  font-size: 26rpx;
+  color: #666;
+  position: relative;
+}
+
+.filter-item.active {
+  color: #2a6bc9;
+  font-weight: 600;
+}
+
+.sort-icon,
+.filter-icon {
+  margin-left: 8rpx;
+  font-size: 20rpx;
+}
+
+/* 价格筛选面板 */
+.price-filter-panel {
+  padding: 20rpx 30rpx;
+  background: #f9f9f9;
+  border-top: 1rpx solid #eee;
+}
+
+.price-inputs {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  margin-bottom: 20rpx;
+}
+
+.price-input {
+  flex: 1;
+  padding: 15rpx 20rpx;
+  background: #fff;
+  border: 1rpx solid #ddd;
+  border-radius: 8rpx;
+  font-size: 26rpx;
+}
+
+.price-separator {
+  font-size: 28rpx;
+  color: #666;
+}
+
+.price-actions {
+  display: flex;
+  gap: 20rpx;
+}
+
+.price-actions button {
+  flex: 1;
+  padding: 20rpx;
+  border-radius: 8rpx;
+  font-size: 28rpx;
+  border: none;
+}
+
+.reset-btn {
+  background: #f5f5f5;
+  color: #666;
+}
+
+.apply-btn {
+  background: linear-gradient(135deg, #2a6bc9 0%, #1a4a8c 100%);
+  color: #fff;
 }
 
 .tabs-scroll {
@@ -807,8 +1167,8 @@ export default {
 
 /* 订单容器 */
 .orders-container {
-  margin-top: 190rpx;
-  height: calc(100vh - 190rpx);
+  margin-top: 300rpx;
+  height: calc(100vh - 270rpx);
 }
 
 /* 空状态 */
@@ -844,7 +1204,7 @@ export default {
 
 /* 订单列表 */
 .order-list {
-  padding: 20rpx;
+  padding: 0 20rpx 20rpx;
 }
 
 .order-item {

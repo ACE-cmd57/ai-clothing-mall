@@ -4,7 +4,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.ruoyi.mall.mapper.AppMallProductReviewMapper">
     
-    <resultMap type="AppMallProductReview" id="AppMallProductReviewResult">
+    <resultMap type="com.ruoyi.mall.domain.AppMallProductReview" id="AppMallProductReviewResult">
         <result property="reviewId"    column="review_id"    />
         <result property="spuId"    column="spu_id"    />
         <result property="userId"    column="user_id"    />
@@ -25,32 +25,36 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select review_id, spu_id, user_id, order_id, rating, content, image_list, review_time, status, create_by, create_time, update_by, update_time, remark from mall_product_review
     </sql>
 
-    <select id="selectAppMallProductReviewList" parameterType="AppMallProductReview" resultMap="AppMallProductReviewResult">
+    <select id="selectAppMallProductReviewList" parameterType="com.ruoyi.mall.domain.AppMallProductReview" resultMap="AppMallProductReviewResult">
         <include refid="selectAppMallProductReviewVo"/>
         <where>  
-            <if test="spuId != null  and spuId != ''"> and spu_id = #{spuId}</if>
-            <if test="userId != null  and userId != ''"> and user_id = #{userId}</if>
-            <if test="orderId != null  and orderId != ''"> and order_id = #{orderId}</if>
-            <if test="rating != null  and rating != ''"> and rating = #{rating}</if>
-            <if test="content != null  and content != ''"> and content = #{content}</if>
-            <if test="imageList != null  and imageList != ''"> and image_list = #{imageList}</if>
-            <if test="reviewTime != null "> and review_time = #{reviewTime}</if>
+            <if test="spuId != null "> and spu_id = #{spuId}</if>
+            <if test="userId != null "> and user_id = #{userId}</if>
+            <if test="orderId != null "> and order_id = #{orderId}</if>
+            <if test="rating != null "> and rating = #{rating}</if>
             <if test="status != null "> and status = #{status}</if>
         </where>
+        order by review_time desc
     </select>
     
-    <select id="selectAppMallProductReviewByReviewId" parameterType="String" resultMap="AppMallProductReviewResult">
+    <select id="selectAppMallProductReviewByReviewId" parameterType="Long" resultMap="AppMallProductReviewResult">
         <include refid="selectAppMallProductReviewVo"/>
         where review_id = #{reviewId}
     </select>
 
-    <insert id="insertAppMallProductReview" parameterType="AppMallProductReview" useGeneratedKeys="true" keyProperty="reviewId">
+    <select id="selectReviewByOrderId" parameterType="Long" resultMap="AppMallProductReviewResult">
+        <include refid="selectAppMallProductReviewVo"/>
+        where order_id = #{orderId}
+        limit 1
+    </select>
+        
+    <insert id="insertAppMallProductReview" parameterType="com.ruoyi.mall.domain.AppMallProductReview" useGeneratedKeys="true" keyProperty="reviewId">
         insert into mall_product_review
         <trim prefix="(" suffix=")" suffixOverrides=",">
-            <if test="spuId != null and spuId != ''">spu_id,</if>
-            <if test="userId != null and userId != ''">user_id,</if>
-            <if test="orderId != null and orderId != ''">order_id,</if>
-            <if test="rating != null and rating != ''">rating,</if>
+            <if test="spuId != null">spu_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="orderId != null">order_id,</if>
+            <if test="rating != null">rating,</if>
             <if test="content != null">content,</if>
             <if test="imageList != null">image_list,</if>
             <if test="reviewTime != null">review_time,</if>
@@ -62,10 +66,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="remark != null">remark,</if>
          </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
-            <if test="spuId != null and spuId != ''">#{spuId},</if>
-            <if test="userId != null and userId != ''">#{userId},</if>
-            <if test="orderId != null and orderId != ''">#{orderId},</if>
-            <if test="rating != null and rating != ''">#{rating},</if>
+            <if test="spuId != null">#{spuId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="orderId != null">#{orderId},</if>
+            <if test="rating != null">#{rating},</if>
             <if test="content != null">#{content},</if>
             <if test="imageList != null">#{imageList},</if>
             <if test="reviewTime != null">#{reviewTime},</if>
@@ -78,13 +82,13 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
          </trim>
     </insert>
 
-    <update id="updateAppMallProductReview" parameterType="AppMallProductReview">
+    <update id="updateAppMallProductReview" parameterType="com.ruoyi.mall.domain.AppMallProductReview">
         update mall_product_review
         <trim prefix="SET" suffixOverrides=",">
-            <if test="spuId != null and spuId != ''">spu_id = #{spuId},</if>
-            <if test="userId != null and userId != ''">user_id = #{userId},</if>
-            <if test="orderId != null and orderId != ''">order_id = #{orderId},</if>
-            <if test="rating != null and rating != ''">rating = #{rating},</if>
+            <if test="spuId != null">spu_id = #{spuId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="rating != null">rating = #{rating},</if>
             <if test="content != null">content = #{content},</if>
             <if test="imageList != null">image_list = #{imageList},</if>
             <if test="reviewTime != null">review_time = #{reviewTime},</if>
@@ -98,7 +102,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where review_id = #{reviewId}
     </update>
 
-    <delete id="deleteAppMallProductReviewByReviewId" parameterType="String">
+    <delete id="deleteAppMallProductReviewByReviewId" parameterType="Long">
         delete from mall_product_review where review_id = #{reviewId}
     </delete>
 

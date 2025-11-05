@@ -85,11 +85,11 @@
             
             <!-- 记住密码和忘记密码 -->
             <view class="additional-actions">
-              <view class="remember-me">
+              <!-- <view class="remember-me">
                 <checkbox :checked="rememberMe" @change="handleRememberMe" />
                 <text class="remember-text">记住密码</text>
               </view>
-              <text class="forgot-password" @click="handleForgotPassword">忘记密码？</text>
+              <text class="forgot-password" @click="handleForgotPassword">忘记密码？</text> -->
             </view>
           </view>
 

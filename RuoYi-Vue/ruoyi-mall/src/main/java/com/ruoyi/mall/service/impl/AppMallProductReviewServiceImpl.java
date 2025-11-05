@@ -29,7 +29,7 @@ public class AppMallProductReviewServiceImpl implements IAppMallProductReviewSer
     @Override
     public AppMallProductReview selectAppMallProductReviewByReviewId(String reviewId)
     {
-        return appMallProductReviewMapper.selectAppMallProductReviewByReviewId(reviewId);
+        return appMallProductReviewMapper.selectAppMallProductReviewByReviewId(Long.valueOf(reviewId));
     }
 
     /**
@@ -79,7 +79,14 @@ public class AppMallProductReviewServiceImpl implements IAppMallProductReviewSer
     @Override
     public int deleteAppMallProductReviewByReviewIds(String[] reviewIds)
     {
-        return appMallProductReviewMapper.deleteAppMallProductReviewByReviewIds(reviewIds);
+        if (reviewIds == null || reviewIds.length == 0) {
+            return 0;
+        }
+        Long[] ids = new Long[reviewIds.length];
+        for (int i = 0; i < reviewIds.length; i++) {
+            ids[i] = Long.valueOf(reviewIds[i]);
+        }
+        return appMallProductReviewMapper.deleteAppMallProductReviewByReviewIds(ids);
     }
 
     /**
@@ -91,6 +98,6 @@ public class AppMallProductReviewServiceImpl implements IAppMallProductReviewSer
     @Override
     public int deleteAppMallProductReviewByReviewId(String reviewId)
     {
-        return appMallProductReviewMapper.deleteAppMallProductReviewByReviewId(reviewId);
+        return appMallProductReviewMapper.deleteAppMallProductReviewByReviewId(Long.valueOf(reviewId));
     }
 }

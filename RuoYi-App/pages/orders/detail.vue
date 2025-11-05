@@ -40,9 +40,14 @@
       </view>
 
       <!-- 收货地址 -->
-      <view class="address-section card-section">
+      <view 
+        class="address-section card-section" 
+        :class="{ clickable: canChangeAddress }" 
+        @click="canChangeAddress && changeAddress()"
+      >
         <view class="section-header">
           <text class="section-title">收货信息</text>
+          <text v-if="canChangeAddress" class="change-btn">更换地址 ›</text>
         </view>
         <view class="address-content">
           <view class="address-header">
@@ -100,6 +105,42 @@
           <view class="cost-item total">
             <text class="cost-label">实付款</text>
             <text class="cost-value total-price">¥{{ orderInfo.totalAmount }}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 评价信息 (已评价状态显示) -->
+      <view v-if="orderInfo.review && orderInfo.review.content" class="review-section card-section">
+        <view class="section-header">
+          <text class="section-title">我的评价</text>
+          <text class="review-time">{{ orderInfo.review.createTime }}</text>
+        </view>
+        <view class="review-content">
+          <!-- 评分 -->
+          <view class="review-rating">
+            <text 
+              v-for="(star, index) in 5" 
+              :key="index" 
+              class="star-icon"
+              :class="{ active: index < orderInfo.review.rating }"
+            >★</text>
+            <text class="rating-text">{{ orderInfo.review.rating }}分</text>
+          </view>
+          <!-- 评价内容 -->
+          <view class="review-text">{{ orderInfo.review.content }}</view>
+          <!-- 评价图片（仅在有图片时显示） -->
+          <view v-if="orderInfo.review.images && orderInfo.review.images.length > 0" class="review-images">
+            <text style="color: #999; font-size: 24rpx;">共{{ orderInfo.review.images.length }}张图片</text>
+            <image 
+              v-for="(img, index) in orderInfo.review.images" 
+              :key="index"
+              :src="img" 
+              class="review-image"
+              mode="aspectFill"
+              @click="previewImage(img, orderInfo.review.images)"
+              @error="handleImageError(img, index)"
+              @load="handleImageLoad(img, index)"
+            ></image>
           </view>
         </view>
       </view>
@@ -236,7 +277,8 @@ import { getToken } from '@/utils/auth'
 import { 
   getOrderDetail, 
   cancelOrder as cancelOrderApi, 
-  confirmReceipt as confirmReceiptApi 
+  confirmReceipt as confirmReceiptApi,
+  updateOrderAddress
 } from '@/api/app/order'
 
 export default {
@@ -267,13 +309,22 @@ export default {
           trackingNo: '',
           latestStatus: '',
           updateTime: ''
-        }
+        },
+        review: null  // 评价信息
       },
       // 支付相关
       showPaymentModal: false,
       selectedPaymentMethod: '',
       // 来源标签页（用于返回时定位）
-      fromTab: null
+      fromTab: null,
+      // 是否正在更新地址
+      isUpdatingAddress: false
+    }
+  },
+  computed: {
+    // 是否可以更换地址（只有待付款和待发货状态可以更换）
+    canChangeAddress() {
+      return this.orderInfo.status === 0 || this.orderInfo.status === 1
     }
   },
   onLoad(options) {
@@ -282,13 +333,30 @@ export default {
       return
     }
     
-    if (options.id) {
-      this.orderId = options.id
+    // 支持两种参数名：id 和 orderId
+    if (options.id || options.orderId) {
+      this.orderId = options.id || options.orderId
       this.loadOrderDetail()
+    } else {
+      uni.showToast({
+        title: '订单ID不能为空',
+        icon: 'none'
+      })
+      setTimeout(() => {
+        uni.navigateBack()
+      }, 1500)
     }
     // 保存来源标签页信息，用于返回时定位
     if (options.fromTab !== undefined) {
       this.fromTab = parseInt(options.fromTab)
+    }
+  },
+  onShow() {
+    // 检查是否从地址列表返回并选择了新地址
+    const selectedAddr = uni.getStorageSync('selectedAddress')
+    if (selectedAddr && !this.isUpdatingAddress) {
+      this.updateAddress(selectedAddr)
+      uni.removeStorageSync('selectedAddress')
     }
   },
   methods: {
@@ -301,15 +369,13 @@ export default {
           duration: 1500
         })
         setTimeout(() => {
-          // 设置登录授权标志
           try {
             const { setAllowLoginAccess } = require('@/permission');
             setAllowLoginAccess(true);
           } catch (error) {
-            console.warn('设置登录授权失败:', error);
+            // 设置失败，静默处理
           }
           
-          // 跳转到登录页面
           uni.reLaunch({
             url: '/pages/login'
           })
@@ -324,12 +390,28 @@ export default {
       if (!imageUrl || imageUrl === '/static/logo.png') {
         return '/static/logo.png'
       }
-      // 如果已经是完整的HTTP/HTTPS链接（网络图片），直接返回
+      
       if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-        return imageUrl
+        try {
+          const url = new URL(imageUrl)
+          const pathname = url.pathname.split('/').map(segment => encodeURIComponent(decodeURIComponent(segment))).join('/')
+          const encodedUrl = url.origin + pathname + url.search + url.hash
+          return encodedUrl
+        } catch (e) {
+          return imageUrl
+        }
       }
-      // 如果是相对路径，拼接基础URL
-      return config.baseUrl + imageUrl
+      
+      try {
+        const fullPath = config.baseUrl + imageUrl
+        const url = new URL(fullPath)
+        const pathname = url.pathname.split('/').map(segment => encodeURIComponent(decodeURIComponent(segment))).join('/')
+        const encodedUrl = url.origin + pathname
+        return encodedUrl
+      } catch (e) {
+        const fullUrl = config.baseUrl + imageUrl
+        return fullUrl
+      }
     },
     
     // 加载订单详情
@@ -338,49 +420,81 @@ export default {
       
       try {
         const res = await getOrderDetail(this.orderId)
-        const data = res.data || res
         
-        // 处理商品列表数据，映射字段名并处理图片URL
-        const products = (data.items && data.items.length > 0) 
-          ? data.items.map(item => ({
-              image: this.processImageUrl(item.productImage),
-              name: item.productName || '未知商品',
-              spec: item.skuSpec || '',
-              price: item.unitPrice || '0.00',
-              quantity: item.quantity || 0
-            }))
-          : []
+        let data = null
+        if (res.code === 200) {
+          data = res.data
+        } else if (res.data) {
+          data = res.data
+        } else {
+          data = res
+        }
+        
+        if (!data) {
+          throw new Error('订单数据为空')
+        }
+        
+        let items = data.items || []
+        if (!Array.isArray(items)) {
+          items = []
+        }
+        
+        const products = items.map(item => {
+          // 处理不同的字段名
+          const productImage = item.productImage || item.image || '/static/logo.png'
+          const productName = item.productName || item.name || '未知商品'
+          const skuSpec = item.skuSpec || item.spec || ''
+          const unitPrice = item.unitPrice || item.price || '0.00'
+          const quantity = item.quantity || item.count || 0
+          
+          return {
+            image: this.processImageUrl(productImage),
+            name: productName,
+            spec: skuSpec,
+            price: unitPrice,
+            quantity: quantity
+          }
+        })
         
         // 计算商品总金额
         const productAmount = products.reduce((sum, item) => {
           return sum + (parseFloat(item.price) * item.quantity)
         }, 0).toFixed(2)
         
+        // 格式化时间
+        const formatTime = (timeStr) => {
+          if (!timeStr) return ''
+          if (typeof timeStr === 'string') {
+            return timeStr.replace('T', ' ').substring(0, 19)
+          }
+          return timeStr
+        }
+        
         // 处理订单信息
         this.orderInfo = {
           // 基本信息
-          orderNo: data.orderNumber || '',
-          status: data.status || 0,
+          orderNo: data.orderNumber || data.orderNo || '',
+          status: data.status !== undefined && data.status !== null ? data.status : 0,
           
           // 时间信息
-          createTime: data.orderTime || '',
-          payTime: data.paymentTime || '',
+          createTime: formatTime(data.orderTime || data.createTime || ''),
+          payTime: formatTime(data.paymentTime || data.payTime || ''),
           
           // 支付信息
-          payMethod: this.getPaymentMethodText(data.paymentMethod),
+          payMethod: this.getPaymentMethodText(data.paymentMethod || data.payMethod || ''),
           
           // 金额信息
-          totalAmount: data.totalAmount || '0.00',
-          actualAmount: data.actualAmount || data.totalAmount || '0.00',
+          totalAmount: data.totalAmount ? String(data.totalAmount) : '0.00',
+          actualAmount: data.actualAmount ? String(data.actualAmount) : (data.totalAmount ? String(data.totalAmount) : '0.00'),
           productAmount: productAmount,
           shippingFee: '0.00',  // 运费，如果后端有此字段可以使用
           discount: '0.00',     // 优惠，如果后端有此字段可以使用
           
           // 收货地址
           address: {
-            name: data.consigneeName || '',
-            phone: data.consigneePhone || '',
-            fullAddress: data.consigneeAddress || ''
+            name: data.consigneeName || data.receiverName || '',
+            phone: data.consigneePhone || data.receiverPhone || '',
+            fullAddress: data.consigneeAddress || data.address || ''
           },
           
           // 商品列表
@@ -388,10 +502,50 @@ export default {
           
           // 物流信息
           logistics: {
-            company: '顺丰速运',  // 如果后端有此字段可以使用
-            trackingNo: data.deliverNumber || '',
+            company: this.getExpressCompany(data.deliverNumber || data.trackingNumber || ''),
+            trackingNo: data.deliverNumber || data.trackingNumber || '',
             latestStatus: '商品正在配送中',  // 如果后端有此字段可以使用
-            updateTime: data.sendTime || ''
+            updateTime: formatTime(data.sendTime || data.shipTime || '')
+          },
+          
+          // 评价信息（已完成状态时可能有评价）
+          review: null
+        }
+        
+        // 如果有评价信息，处理评价数据
+        if (data.review) {
+          const reviewData = data.review
+          
+          let images = []
+          if (reviewData.imageList) {
+            if (typeof reviewData.imageList === 'string') {
+              const trimmed = reviewData.imageList.trim()
+              if (trimmed && trimmed !== '' && trimmed !== 'null') {
+                try {
+                  images = JSON.parse(trimmed)
+                  if (!Array.isArray(images)) {
+                    images = [images]
+                  }
+                } catch (e) {
+                  images = trimmed.split(',').map(img => img.trim()).filter(img => img)
+                }
+              }
+            } else if (Array.isArray(reviewData.imageList)) {
+              images = reviewData.imageList
+            }
+          }
+          
+          if (Array.isArray(images) && images.length > 0) {
+            images = images.filter(img => img && img.trim()).map(img => this.processImageUrl(img))
+          } else {
+            images = []
+          }
+          
+          this.orderInfo.review = {
+            rating: reviewData.rating || 5,
+            content: reviewData.content || '',
+            images: images,
+            createTime: formatTime(reviewData.reviewTime || reviewData.createTime || '')
           }
         }
         
@@ -418,7 +572,6 @@ export default {
         this.orderInfo.statusDesc = descMap[this.orderInfo.status] || ''
         
       } catch (error) {
-        console.error('加载订单详情失败:', error)
         uni.showToast({
           title: '加载失败',
           icon: 'none'
@@ -443,6 +596,32 @@ export default {
         'bank': '银行卡支付'
       }
       return methodMap[method] || method
+    },
+    
+    // 根据快递单号前两位识别快递公司
+    getExpressCompany(trackingNo) {
+      if (!trackingNo || trackingNo.length < 2) {
+        return '物流公司'
+      }
+      
+      // 获取前两位并转为大写
+      const prefix = trackingNo.substring(0, 2).toUpperCase()
+      
+      // 快递公司编码映射表
+      const companyMap = {
+        'SF': '顺丰速运',
+        'YT': '圆通速递',
+        'YD': '韵达快递',
+        'ST': '申通快递',
+        'ZT': '中通快递',
+        'JD': '京东物流',
+        'JT': '极兔速递',
+        'DB': '德邦快递',
+        'EM': 'EMS',
+        'YZ': '邮政包裹'
+      }
+      
+      return companyMap[prefix] || '物流公司'
     },
     
     // 获取状态图标类
@@ -474,17 +653,48 @@ export default {
     // 返回
     // 返回订单列表页（如果有来源标签页，则返回到对应的标签页）
     goBack() {
+      // 获取页面栈
+      const pages = getCurrentPages()
+      
+      if (pages.length > 1) {
+        // 有上一页，使用 navigateBack
+        if (this.fromTab !== null) {
+          // 如果有来源标签页信息，返回到订单列表页并定位到对应标签
+          uni.navigateBack({
+            success: () => {
+              // 返回成功后，通过事件总线通知订单列表页切换到对应标签
+              uni.$emit('switchOrderTab', this.fromTab)
+            },
+            fail: () => {
+              // 如果返回失败，直接跳转到订单列表页
+              this.navigateToOrderList()
+            }
+          })
+        } else {
+          // 否则直接返回
+          uni.navigateBack({
+            fail: () => {
+              // 如果返回失败，直接跳转到订单列表页
+              this.navigateToOrderList()
+            }
+          })
+        }
+      } else {
+        // 没有上一页，直接跳转到订单列表页
+        this.navigateToOrderList()
+      }
+    },
+    
+    // 跳转到订单列表页
+    navigateToOrderList() {
       if (this.fromTab !== null) {
-        // 如果有来源标签页信息，返回到订单列表页并定位到对应标签
-        uni.navigateBack({
-          success: () => {
-            // 返回成功后，通过事件总线通知订单列表页切换到对应标签
-            uni.$emit('switchOrderTab', this.fromTab)
-          }
+        uni.redirectTo({
+          url: `/pages/orders/index?tab=${this.fromTab}`
         })
       } else {
-        // 否则直接返回
-        uni.navigateBack()
+        uni.redirectTo({
+          url: '/pages/orders/index'
+        })
       }
     },
     
@@ -644,10 +854,20 @@ export default {
     
     // 去评价
     goToReview() {
-      // 跳转到评价页面，传递订单ID
+      // 跳转到评价页面，传递订单ID和来源页面标识
       uni.navigateTo({
-        url: `/pages/review/index?orderId=${this.orderId}`
+        url: `/pages/orders/review?orderId=${this.orderId}&fromPage=detail`
       })
+    },
+    
+    // 图片加载成功
+    handleImageLoad(img, index) {
+      // 图片加载成功
+    },
+    
+    // 图片加载失败
+    handleImageError(img, index) {
+      // 图片加载失败，静默处理
     },
     
     // 再来一单
@@ -681,6 +901,63 @@ export default {
             }, 1500)
           }
         }
+      })
+    },
+    
+    // 更换地址
+    changeAddress() {
+      uni.navigateTo({
+        url: '/pages/orders/addresslist?mode=select'
+      })
+    },
+    
+    // 更新订单地址
+    async updateAddress(selectedAddr) {
+      if (this.isUpdatingAddress) return
+      
+      this.isUpdatingAddress = true
+      
+      try {
+        uni.showLoading({ title: '更新中...' })
+        
+        // 调用后端API更新订单地址（只传addressId）
+        const res = await updateOrderAddress(this.orderId, {
+          addressId: selectedAddr.addressId
+        })
+        
+        uni.hideLoading()
+        
+        if (res.code === 200 || res.success) {
+          // 更新本地orderInfo显示
+          this.orderInfo.address = {
+            name: selectedAddr.receiverName,
+            phone: selectedAddr.phone,
+            fullAddress: selectedAddr.fullAddress
+          }
+          
+          uni.showToast({
+            title: '地址更新成功',
+            icon: 'success'
+          })
+        } else {
+          throw new Error(res.msg || '更新失败')
+        }
+      } catch (error) {
+        uni.hideLoading()
+        uni.showToast({
+          title: error.msg || error.message || '更新地址失败',
+          icon: 'none'
+        })
+      } finally {
+        this.isUpdatingAddress = false
+      }
+    },
+    
+    // 预览评价图片
+    previewImage(current, images) {
+      uni.previewImage({
+        current: current,
+        urls: images
       })
     }
   }
@@ -828,6 +1105,22 @@ export default {
 }
 
 /* 收货地址 */
+.address-section.clickable {
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.address-section.clickable:active {
+  transform: scale(0.98);
+  opacity: 0.9;
+}
+
+.change-btn {
+  font-size: 26rpx;
+  color: #2a6bc9;
+  font-weight: 500;
+}
+
 .address-content {
   padding: 20rpx;
   background: #f8f9fa;
@@ -950,6 +1243,68 @@ export default {
   font-size: 32rpx !important;
   color: #ff4d4f !important;
   font-weight: 600;
+}
+
+/* 评价信息 */
+.review-section {
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+.review-time {
+  font-size: 24rpx;
+  color: #999;
+}
+
+.review-content {
+  padding: 20rpx;
+  background: #f8f9fa;
+  border-radius: 12rpx;
+}
+
+.review-rating {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+
+.star-icon {
+  font-size: 40rpx;
+  color: #ddd;
+  margin-right: 8rpx;
+}
+
+.star-icon.active {
+  color: #FFB800;
+}
+
+.rating-text {
+  font-size: 26rpx;
+  color: #666;
+  margin-left: 10rpx;
+}
+
+.review-text {
+  font-size: 28rpx;
+  color: #333;
+  line-height: 1.6;
+  margin-bottom: 20rpx;
+}
+
+.review-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15rpx;
+}
+
+.review-image {
+  width: 200rpx;
+  height: 200rpx;
+  border-radius: 12rpx;
+  background: #f0f0f0;
 }
 
 /* 订单信息 */

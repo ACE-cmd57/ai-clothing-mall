@@ -89,12 +89,12 @@
     <div class="product-grid">
       <div 
         v-for="(product, index) in newProducts" 
-        :key="index" 
+        :key="product.id || `product-${index}`" 
         class="product-card"
         @click="goToProductDetail(product.id)"
       >
         <div class="product-image">
-          <img :src="product.image" :alt="product.title" @error="onImgError($event)">
+          <image :src="product.image" :alt="product.title" @error="onImgError($event)" class="product-img-el" mode="scaleToFill"></image>
           <div class="product-badge">{{ product.badge }}</div>
         </div>
 		
@@ -145,6 +145,7 @@ export default {
       allHotProducts: [], // 保存所有已获取的热门商品数据
       hotProductTotal: 0, // 热门商品总数
       hotProductIndex: 0, // 当前循环获取的起始索引
+      isChangingBatch: false, // 是否正在换一批
     }
   },
   mounted() {
@@ -439,37 +440,122 @@ export default {
     // 从缓存数据中循环获取热门商品
     getHotProductsFromCache() {
       if (this.allHotProducts.length === 0) {
+        console.warn('allHotProducts 为空，无法获取商品');
         this.newProducts = [];
         return;
       }
       
       const result = [];
       const startIndex = this.hotProductIndex;
+      const totalCount = this.allHotProducts.length;
+      
+      console.log('getHotProductsFromCache - 开始索引:', startIndex, '总数:', totalCount, '需要获取:', this.hotPageSize);
       
       // 循环获取 hotPageSize 条数据
-      for (let i = 0; i < this.hotPageSize; i++) {
-        const index = (startIndex + i) % this.allHotProducts.length;
-        result.push(this.allHotProducts[index]);
+      for (let i = 0; i < this.hotPageSize && i < totalCount; i++) {
+        const index = (startIndex + i) % totalCount;
+        const product = this.allHotProducts[index];
+        if (!product) {
+          console.warn(`商品不存在: 索引=${index}`);
+          continue;
+        }
+        // 创建新对象，确保引用不同
+        result.push({
+          ...product
+        });
+        console.log(`  获取商品[${i}]: 索引=${index}, ID=${product.id}, 标题=${product.title}`);
       }
       
-      this.newProducts = result;
+      console.log('result 数组长度:', result.length, '内容:', result.map(p => ({ id: p.id, title: p.title })));
       
-      // 更新下一次的起始索引（如果超过总数，从头开始）
-      this.hotProductIndex = (startIndex + this.hotPageSize) % this.allHotProducts.length;
+      // 更新下一次的起始索引
+      // 如果总数小于等于需要获取的数量，打乱顺序显示
+      if (totalCount <= this.hotPageSize) {
+        // 如果总数不够，打乱顺序显示
+        const shuffled = [...this.allHotProducts].sort(() => Math.random() - 0.5);
+        result.length = 0;
+        for (let i = 0; i < Math.min(this.hotPageSize, shuffled.length); i++) {
+          result.push({ ...shuffled[i] });
+        }
+        this.hotProductIndex = 0; // 重置索引，但显示的是打乱后的
+      } else {
+        // 正常更新索引
+        this.hotProductIndex = (startIndex + this.hotPageSize) % totalCount;
+      }
+      
+      // 使用 splice 方法替换整个数组内容，这是 Vue 中触发数组更新最可靠的方式
+      // 先删除所有旧元素，然后插入新元素
+      this.newProducts.splice(0, this.newProducts.length);
+      // 添加新元素
+      result.forEach(item => {
+        this.newProducts.push(item);
+      });
+      
+      console.log('换一批完成 - 当前索引:', startIndex, '下一批索引:', this.hotProductIndex);
+      console.log('result 数组长度:', result.length);
+      console.log('newProducts 数组长度:', this.newProducts.length);
+      console.log('newProducts 数组内容:', this.newProducts.map(p => ({ id: p.id, title: p.title })));
+      
+      // 强制更新视图
+      this.$forceUpdate();
+      
+      // 再次确认更新
+      this.$nextTick(() => {
+        console.log('nextTick 后 newProducts 长度:', this.newProducts.length);
+        this.$forceUpdate();
+      });
     },
     onImgError(e) {
       if (e && e.target && e.target.src !== '/static/logo.png') {
         e.target.src = '/static/logo.png';
       }
     },
-    changeHotBatch() {
-      // 换一批：从缓存数据中获取下一批数据（循环获取）
-      // 如果缓存为空，先加载数据
-      if (this.allHotProducts.length === 0) {
-        this.loadHotProducts();
-      } else {
-        // 直接从缓存中获取下一批数据
-        this.getHotProductsFromCache();
+    async changeHotBatch() {
+      console.log('=== 点击换一批 ===');
+      console.log('当前状态 - allHotProducts长度:', this.allHotProducts.length, 'hotProductIndex:', this.hotProductIndex);
+      console.log('当前显示的商品:', this.newProducts.map(p => ({ id: p.id, title: p.title })));
+      
+      // 防止重复点击
+      if (this.isChangingBatch) {
+        console.log('正在换一批中，忽略重复点击');
+        return;
+      }
+      
+      this.isChangingBatch = true;
+      
+      try {
+        // 显示加载提示
+        uni.showLoading({
+          title: '加载中...',
+          mask: false
+        });
+        
+        // 换一批：从缓存数据中获取下一批数据（循环获取）
+        // 如果缓存为空，先加载数据
+        if (this.allHotProducts.length === 0) {
+          console.log('缓存为空，开始加载数据...');
+          await this.loadHotProducts();
+        } else {
+          console.log('缓存有数据，直接获取下一批...');
+          // 直接从缓存中获取下一批数据
+          this.getHotProductsFromCache();
+        }
+        
+        // 延迟一下再隐藏loading，让用户看到变化
+        setTimeout(() => {
+          uni.hideLoading();
+          this.isChangingBatch = false;
+        }, 500);
+        
+      } catch (error) {
+        console.error('换一批失败:', error);
+        uni.hideLoading();
+        uni.showToast({
+          title: '加载失败，请重试',
+          icon: 'none',
+          duration: 2000
+        });
+        this.isChangingBatch = false;
       }
     }
   }
@@ -1167,18 +1253,24 @@ body {
 
 .product-image {
   position: relative;
-  height: 360rpx;
+  width: 100%;
+  height: 0;
+  padding-bottom: 100%; /* 保持正方形比例 */
   overflow: hidden;
+  background: #f5f5f5;
 }
 
-.product-image img {
+.product-img-el {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: fill; /* 拉伸填充容器，可能变形但不会有留白 */
   transition: transform 0.5s;
 }
 
-.product-card:hover .product-image img {
+.product-card:hover .product-img-el {
   transform: scale(1.05);
 }
 
@@ -1317,7 +1409,7 @@ body {
   }
   
   .product-image {
-    height: 130px;
+    padding-bottom: 100%; /* 保持正方形比例 */
   }
   
   .current-price {
@@ -1349,7 +1441,7 @@ body {
   }
   
   .product-image {
-    height: 130px;
+    padding-bottom: 100%; /* 保持正方形比例 */
   }
   
   
@@ -1382,7 +1474,7 @@ body {
   }
   
   .product-image {
-    height: 120px;
+    padding-bottom: 100%; /* 保持正方形比例 */
   }
   
   

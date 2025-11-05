@@ -78,3 +78,12 @@ export function reviewOrder(orderId, data) {
   })
 }
 
+// 更新订单地址
+export function updateOrderAddress(orderId, data) {
+  return request({
+    url: `/mall/order/updateAddress/${orderId}`,
+    method: 'put',
+    data: data
+  })
+}
+

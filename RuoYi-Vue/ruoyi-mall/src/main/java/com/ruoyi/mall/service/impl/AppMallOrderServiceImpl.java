@@ -1,12 +1,23 @@
 package com.ruoyi.mall.service.impl;
 
+import java.util.Date;
 import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import com.ruoyi.mall.mapper.AppMallOrderMapper;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.ruoyi.common.utils.SecurityUtils;
 import com.ruoyi.mall.domain.AppMallOrder;
-import com.ruoyi.mall.domain.vo.AppMallOrderVO;
+import com.ruoyi.mall.domain.AppMallOrderDetail;
+import com.ruoyi.mall.domain.AppMallProductReview;
+import com.ruoyi.mall.domain.dto.AppMallCreateOrderDTO;
 import com.ruoyi.mall.domain.vo.AppMallOrderDetailVO;
+import com.ruoyi.mall.domain.vo.AppMallOrderVO;
+import com.ruoyi.mall.mapper.AppMallOrderDetailMapper;
+import com.ruoyi.mall.mapper.AppMallOrderMapper;
+import com.ruoyi.mall.mapper.AppMallProductReviewMapper;
+import com.ruoyi.mall.service.IAppMallCartService;
 import com.ruoyi.mall.service.IAppMallOrderService;
 
 /**
@@ -19,6 +30,15 @@ public class AppMallOrderServiceImpl implements IAppMallOrderService
 {
     @Autowired
     private AppMallOrderMapper orderMapper;
+    
+    @Autowired
+    private AppMallOrderDetailMapper orderDetailMapper;
+    
+    @Autowired
+    private AppMallProductReviewMapper reviewMapper;
+    
+    @Autowired
+    private IAppMallCartService cartService;
 
     /**
      * 查询订单
@@ -76,6 +96,13 @@ public class AppMallOrderServiceImpl implements IAppMallOrderService
         
         // 直接使用 Mapper 查询详情（已包含订单明细和商品信息）
         AppMallOrderDetailVO vo = orderMapper.selectOrderDetailByOrderId(orderId);
+        
+        // 查询该订单的评价信息（如果有）
+        AppMallProductReview review = reviewMapper.selectReviewByOrderId(orderId);
+        if (review != null) {
+            vo.setReview(review);
+        }
+        
         return vo;
     }
 
@@ -125,6 +152,102 @@ public class AppMallOrderServiceImpl implements IAppMallOrderService
     public int deleteOrderByOrderId(Long orderId)
     {
         return orderMapper.deleteOrderByOrderId(orderId);
+    }
+    
+    /**
+     * 创建订单（包含订单明细）
+     * 
+     * @param createOrderDTO 创建订单DTO
+     * @return 订单ID
+     */
+    @Override
+    @Transactional
+    public Long createOrder(AppMallCreateOrderDTO createOrderDTO)
+    {
+        // 获取当前用户ID
+        Long userId = SecurityUtils.getUserId();
+        
+        // 生成订单编号
+        String orderNumber = generateOrderNumber();
+        
+        // 创建订单主表
+        AppMallOrder order = new AppMallOrder();
+        order.setOrderNumber(orderNumber);
+        order.setUserId(userId);
+        order.setAddressId(createOrderDTO.getAddressId());
+        order.setTotalCount(createOrderDTO.getTotalCount());
+        order.setTotalAmount(createOrderDTO.getTotalAmount());
+        order.setPaymentMethod(createOrderDTO.getPaymentMethod());
+        order.setStatus(0); // 0: 待付款
+        order.setOrderTime(new Date());
+        
+        // 插入订单主表
+        int result = orderMapper.insertOrder(order);
+        if (result <= 0) {
+            throw new RuntimeException("创建订单失败");
+        }
+        
+        // 获取生成的订单ID
+        Long orderId = order.getOrderId();
+        
+        // 创建订单明细
+        if (createOrderDTO.getOrderItems() != null && !createOrderDTO.getOrderItems().isEmpty()) {
+            for (AppMallCreateOrderDTO.OrderItemDTO itemDTO : createOrderDTO.getOrderItems()) {
+                AppMallOrderDetail orderDetail = new AppMallOrderDetail();
+                orderDetail.setOrderId(orderId);
+                orderDetail.setProductId(itemDTO.getProductId());
+                orderDetail.setSkuId(itemDTO.getSkuId());
+                orderDetail.setPrice(itemDTO.getPrice());
+                orderDetail.setCount(itemDTO.getCount());
+                orderDetail.setAmount(itemDTO.getAmount());
+                
+                // 插入订单明细
+                int detailResult = orderDetailMapper.insertOrderDetail(orderDetail);
+                if (detailResult <= 0) {
+                    throw new RuntimeException("创建订单明细失败");
+                }
+            }
+        }
+        
+        // 订单创建成功后，删除购物车中对应的商品
+        if (createOrderDTO.getCartIds() != null && !createOrderDTO.getCartIds().isEmpty()) {
+            List<Long> cartIdList = createOrderDTO.getCartIds();
+            Long[] cartIdArray = new Long[cartIdList.size()];
+            cartIdArray = cartIdList.toArray(cartIdArray);
+            cartService.deleteAppMallCartByCartIds(cartIdArray);
+        }
+        
+        return orderId;
+    }
+    
+    /**
+     * 生成订单编号
+     * 格式：YYYYMMDD + 4位序号，如：202510240001
+     */
+    private String generateOrderNumber()
+    {
+        // 获取当前日期前缀（YYYYMMDD）
+        java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyyMMdd");
+        String datePrefix = sdf.format(new Date());
+        
+        // 查询当天最大订单编号
+        String maxOrderNumber = orderMapper.selectMaxOrderNumberByDate(datePrefix);
+        
+        int sequence = 1;
+        if (maxOrderNumber != null && maxOrderNumber.length() >= 12) {
+            // 提取序号部分（后4位）
+            String sequenceStr = maxOrderNumber.substring(8);
+            try {
+                sequence = Integer.parseInt(sequenceStr) + 1;
+            } catch (NumberFormatException e) {
+                sequence = 1;
+            }
+        }
+        
+        // 格式化为4位序号
+        String sequenceStr = String.format("%04d", sequence);
+        
+        return datePrefix + sequenceStr;
     }
 }
 

@@ -1,11 +1,13 @@
 package com.ruoyi.mall.service.impl;
 
 import java.util.List;
-import com.ruoyi.common.utils.DateUtils;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import com.ruoyi.mall.mapper.AppMallCartMapper;
+
+import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.mall.domain.AppMallCart;
+import com.ruoyi.mall.mapper.AppMallCartMapper;
 import com.ruoyi.mall.service.IAppMallCartService;
 
 /**
@@ -46,6 +48,7 @@ public class AppMallCartServiceImpl implements IAppMallCartService
 
     /**
      * 新增购物车
+     * 如果购物车中已存在相同的商品（相同userId、productId、skuId），则增加数量，否则新增
      * 
      * @param appMallCart 购物车
      * @return 结果
@@ -53,8 +56,31 @@ public class AppMallCartServiceImpl implements IAppMallCartService
     @Override
     public int insertAppMallCart(AppMallCart appMallCart)
     {
-        appMallCart.setCreateTime(DateUtils.getNowDate());
-        return appMallCartMapper.insertAppMallCart(appMallCart);
+        // 查询购物车中是否已存在相同的商品
+        AppMallCart queryCart = new AppMallCart();
+        queryCart.setUserId(appMallCart.getUserId());
+        queryCart.setProductId(appMallCart.getProductId());
+        queryCart.setSkuId(appMallCart.getSkuId());
+        
+        List<AppMallCart> existingCarts = appMallCartMapper.selectAppMallCartList(queryCart);
+        
+        if (existingCarts != null && !existingCarts.isEmpty()) {
+            // 已存在相同商品，更新数量
+            AppMallCart existingCart = existingCarts.get(0);
+            Long existingCountValue = existingCart.getCount();
+            Long addCountValue = appMallCart.getCount();
+            long existingCount = existingCountValue == null ? 0L : existingCountValue;
+            long addCount = addCountValue == null ? 1L : addCountValue;
+            Long newCount = existingCount + addCount;
+            existingCart.setCount(newCount);
+            existingCart.setAmount(existingCart.getPrice().multiply(new java.math.BigDecimal(String.valueOf(newCount))));
+            existingCart.setUpdateTime(DateUtils.getNowDate());
+            return appMallCartMapper.updateAppMallCart(existingCart);
+        } else {
+            // 不存在，新增购物车项
+            appMallCart.setCreateTime(DateUtils.getNowDate());
+            return appMallCartMapper.insertAppMallCart(appMallCart);
+        }
     }
 
     /**

@@ -3,8 +3,10 @@ package com.ruoyi.mall.domain.vo;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
+
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.ruoyi.mall.domain.AppMallOrderDetail;
+import com.ruoyi.mall.domain.AppMallProductReview;
 
 public class AppMallOrderDetailVO
 {
@@ -43,6 +45,9 @@ public class AppMallOrderDetailVO
     
     // 订单明细列表
     private List<AppMallOrderDetail> items;
+    
+    // 评价信息
+    private AppMallProductReview review;
 
     public Long getOrderId() {
         return orderId;
@@ -162,6 +167,14 @@ public class AppMallOrderDetailVO
 
     public void setItems(List<AppMallOrderDetail> items) {
         this.items = items;
+    }
+
+    public AppMallProductReview getReview() {
+        return review;
+    }
+
+    public void setReview(AppMallProductReview review) {
+        this.review = review;
     }
 }
 

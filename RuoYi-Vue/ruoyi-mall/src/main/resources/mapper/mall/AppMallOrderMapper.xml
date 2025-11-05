@@ -128,7 +128,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             a.phone as consignee_phone,
             CONCAT(a.region, ' ', a.detail_address) as consignee_address
         FROM mall_order o
-        LEFT JOIN mall_address a ON o.address_id = a.id
+        LEFT JOIN mall_address a ON o.address_id = a.adress_id
         WHERE o.order_id = #{orderId}
     </select>
     

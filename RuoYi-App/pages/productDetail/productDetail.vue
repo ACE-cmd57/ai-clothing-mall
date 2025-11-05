@@ -8,15 +8,23 @@
 		</view>
 		<view class="product-detail-container">
 		<!-- 图片轮播 -->
-		<view class="image-slider" v-if="productImages.length">
+		<view class="image-slider" v-if="productImages.length" :style="sliderStyle">
 			<swiper 
 				:indicator-dots="true" 
 				:indicator-color="'rgba(255, 255, 255, 0.5)'"
 				:indicator-active-color="'rgba(255, 255, 255, 0.9)'"
 				autoplay 
-				circular>
+				circular
+				@change="onSwiperChange">
 				<swiper-item v-for="(image, index) in productImages" :key="index">
-					<image :src="image" class="product-image"></image>
+					<image 
+						:src="image" 
+						class="product-image" 
+						@click="previewImage(index)" 
+						mode="aspectFit"
+						@load="onImageLoad($event, index)"
+						:style="getImageStyle(index)">
+					</image>
 				</swiper-item>
 			</swiper>
 		</view>
@@ -67,6 +75,9 @@
 				productId: '',
 				loading: false,
 				isNavigating: false, // 是否正在导航中，防止重复点击
+				currentImageIndex: 0, // 当前显示的图片索引
+				imageAspects: [], // 存储每张图片的宽高比 [width/height]
+				containerHeight: '100vw', // 容器高度，默认正方形
 				productDetail: {
 					id: '',
 					name: '商品详情加载中...',
@@ -82,6 +93,14 @@
 			if (options && options.id) {
 				this.productId = options.id
 				this.loadProductDetail()
+			}
+		},
+		computed: {
+			// 计算容器的样式，根据图片比例动态调整高度
+			sliderStyle() {
+				return {
+					height: this.containerHeight
+				}
 			}
 		},
 		methods: {
@@ -197,6 +216,9 @@
 					 * 3. /static/ 路径 - 前端静态资源，uni-app自动处理
 					 * 4. 相对路径 - 添加/前缀
 					 */
+					// 初始化图片比例数组
+					this.imageAspects = new Array(imageList.length).fill(1)
+					
 					this.productImages = imageList.map(imgUrl => {
 						if (!imgUrl || String(imgUrl).trim() === '' || String(imgUrl).trim() === 'null') {
 							return '/static/logo.png'
@@ -228,7 +250,20 @@
 						// 其他情况保持原样
 						return processedUrl
 					})
-						uni.setNavigationBarTitle({ title: this.productDetail.name || '商品详情' })
+					
+					// 设置页面标题
+					uni.setNavigationBarTitle({ title: this.productDetail.name || '商品详情' })
+					
+					// 如果有图片，等待第一张图片加载后更新容器高度
+					if (this.productImages.length > 0) {
+						// 默认先设置为正方形
+						this.containerHeight = '100vw'
+						// 使用 nextTick 确保DOM更新后再获取图片信息
+						this.$nextTick(() => {
+							// 可以尝试获取第一张图片的信息
+							this.tryGetImageInfo(0)
+						})
+					}
 					})
 					.catch(() => {
 						uni.showToast({ title: '加载商品详情失败', icon: 'none' })
@@ -365,20 +400,138 @@
 				}
 				
 				// 已登录，执行立即购买操作
-				uni.showToast({ 
-					title: '跳转下单', 
-					icon: 'none',
-					duration: 1500
+				// 跳转到订单确认页面
+				uni.navigateTo({
+					url: `/pages/order/confirm?productId=${this.productDetail.id}&count=1`
 				});
-				
-				// 这里可以调用实际的订单API或跳转到订单页面
-				console.log('立即购买:', this.productDetail);
 			},
 			goHome() {
 				uni.switchTab({ url: '/pages/index' })
 			},
 			goToCart() {
 				uni.switchTab({ url: '/pages/cart/cart' })
+			},
+			
+			// 轮播图切换时更新当前图片索引
+			onSwiperChange(e) {
+				this.currentImageIndex = e.detail.current
+				// 切换图片时，根据当前图片比例调整容器高度
+				this.updateContainerHeight()
+			},
+			
+			// 图片加载完成时获取图片尺寸
+			onImageLoad(e, index) {
+				// uni-app 的 @load 事件返回 width 和 height
+				const width = e.detail.width
+				const height = e.detail.height
+				
+				if (width && height && width > 0 && height > 0) {
+					// 计算宽高比（宽/高）
+					const aspect = width / height
+					// 确保数组长度足够
+					while (this.imageAspects.length <= index) {
+						this.imageAspects.push(1) // 默认正方形
+					}
+					this.imageAspects[index] = aspect
+					
+					// 更新容器高度（使用当前显示的图片比例）
+					if (index === this.currentImageIndex || (index === 0 && this.currentImageIndex === 0)) {
+						this.updateContainerHeight()
+					}
+				}
+			},
+			
+			// 尝试通过 uni.getImageInfo 获取图片信息（备用方案）
+			async tryGetImageInfo(index) {
+				if (index >= this.productImages.length) return
+				
+				try {
+					const res = await uni.getImageInfo({
+						src: this.productImages[index]
+					})
+					
+					if (res.width && res.height) {
+						const aspect = res.width / res.height
+						if (this.imageAspects.length <= index) {
+							while (this.imageAspects.length <= index) {
+								this.imageAspects.push(1)
+							}
+						}
+						this.imageAspects[index] = aspect
+						
+						// 如果是第一张图片或当前显示的图片，更新容器
+						if (index === this.currentImageIndex || (index === 0 && this.currentImageIndex === 0)) {
+							this.updateContainerHeight()
+						}
+					}
+				} catch (err) {
+					console.warn('获取图片信息失败:', err)
+				}
+			},
+			
+			// 更新容器高度，根据当前图片的宽高比
+			updateContainerHeight() {
+				if (this.imageAspects.length === 0 || this.productImages.length === 0) {
+					this.containerHeight = '100vw' // 默认正方形
+					return
+				}
+				
+				const currentAspect = this.imageAspects[this.currentImageIndex] || this.imageAspects[0] || 1
+				
+				// 获取屏幕宽度（单位：px）
+				const systemInfo = uni.getSystemInfoSync()
+				const screenWidth = systemInfo.windowWidth || 375 // 默认值
+				
+				// 计算容器高度：高度 = 宽度 / 宽高比
+				// 使用 vw 单位，这样更灵活
+				const heightVw = 100 / currentAspect
+				
+				this.containerHeight = `${heightVw}vw`
+			},
+			
+			// 获取图片样式（确保图片完整显示并充满容器）
+			getImageStyle(index) {
+				return {
+					width: '100%',
+					height: '100%',
+					objectFit: 'contain' // 完整显示图片，保持比例
+				}
+			},
+			
+			// 预览图片
+			previewImage(index) {
+				// 使用传入的索引，如果没有传入则使用当前显示的图片索引
+				const currentIndex = index !== undefined ? index : this.currentImageIndex
+				
+				// 调用uni-app的图片预览API
+				uni.previewImage({
+					urls: this.productImages, // 图片地址列表
+					current: currentIndex, // 当前显示的图片索引
+					longPressActions: {
+						itemList: ['保存图片'],
+						success: (data) => {
+							// 保存图片功能
+							if (data.tapIndex === 0) {
+								uni.saveImageToPhotosAlbum({
+									filePath: this.productImages[currentIndex],
+									success: () => {
+										uni.showToast({
+											title: '保存成功',
+											icon: 'success'
+										})
+									},
+									fail: (err) => {
+										console.error('保存图片失败:', err)
+										uni.showToast({
+											title: '保存失败',
+											icon: 'none'
+										})
+									}
+								})
+							}
+						}
+					}
+				})
 			}
 		}
 	}
@@ -429,8 +582,10 @@
 
 .image-slider {
 	width: 100%;
-	height: 600rpx;
 	position: relative;
+	overflow: hidden;
+	background: #f5f5f5;
+	transition: height 0.3s ease; /* 高度变化时平滑过渡 */
 }
 
 .image-slider swiper {
@@ -440,8 +595,10 @@
 
 .product-image {
 	width: 100%;
-	height: 600rpx;
-	display: block;
+	height: 100%;
+	object-fit: contain; /* 完整显示图片，保持比例并充满容器 */
+	background: #fff;
+	cursor: pointer; /* 显示可点击样式 */
 }
 
 /* 轮播指示点样式 - 确保在图片底部 */

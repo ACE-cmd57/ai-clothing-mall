@@ -40,12 +40,10 @@
         <view class="cloth-title">
           <text class="title-text">模特</text>
         </view>
-        <picker :value="personIndex" :range="person_image_urls" range-key="name" @change="onPersonChange">
-          <view class="picker-view">
-            <text class="picker-text">{{ personSelectedName }}</text>
-            <view class="iconfont icon-right picker-arrow"></view>
-          </view>
-        </picker>
+        <view class="picker-view" @click="handleModelSelect">
+          <text class="picker-text">{{ personSelectedName }}</text>
+          <view class="iconfont icon-right picker-arrow"></view>
+        </view>
         <image :src="person_image_url" mode="aspectFit" class="cloth-image"></image>
       </view>
 
@@ -67,6 +65,39 @@
         <text v-if="!isProcessing">AI穿衣</text>
         <text v-else>处理中...</text>
       </button>
+    </view>
+
+    <!-- 模特选择弹窗 -->
+    <view v-if="showModelPickerPopup" class="model-picker-popup" @click="closeModelPicker">
+      <view class="model-picker-content" @click.stop>
+        <view class="model-picker-header">
+          <text class="model-picker-title">选择模特</text>
+          <view class="model-picker-close" @click="closeModelPicker">
+            <text class="iconfont icon-close">×</text>
+          </view>
+        </view>
+        <view class="model-picker-body">
+          <swiper 
+            class="model-swiper" 
+            :current="tempPersonIndex" 
+            @change="onModelSwiperChange"
+            :indicator-dots="true"
+            :indicator-color="'rgba(0,0,0,0.3)'"
+            :indicator-active-color="'#3c96f3'"
+            :circular="true"
+          >
+            <swiper-item v-for="(model, index) in person_image_urls" :key="index" class="model-swiper-item">
+              <view class="model-item-wrapper">
+                <image :src="model.url" mode="aspectFill" class="model-preview-image"></image>
+                <view class="model-item-name">{{ model.name }}</view>
+              </view>
+            </swiper-item>
+          </swiper>
+        </view>
+        <view class="model-picker-footer">
+          <button class="model-picker-confirm-btn" @click="confirmModelSelect">确定</button>
+        </view>
+      </view>
     </view>
 
 <!--    聊天区域
@@ -93,6 +124,7 @@
 <script>
 import { chatAPI } from '@/services/api'
 import { getAITryOnImages } from '@/api/app/product'
+import { getUserProfile } from '@/api/system/user'
 import config from '@/config'
 
 export default {
@@ -130,7 +162,9 @@ export default {
         { name: '模特1', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/02.png' },
         { name: '模特2', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/01.png' },
         { name: '模特3', url: 'https://bailian-bmp-prod.oss-cn-beijing.aliyuncs.com/public/img_to_img/ai_tryon/tryon_models/03.png' }
-      ]
+      ],
+      showModelPickerPopup: false, // 是否显示模特选择弹窗
+      tempPersonIndex: 0 // 临时选中的模特索引（用于滑动选择）
     }
   },
   onLoad(options) {
@@ -141,6 +175,18 @@ export default {
     } else {
       // 正常加载，获取所有商品图片
       this.loadProductImages()
+    }
+    
+    // 如果传入了用户上传的模特照片，设置为当前模特
+    if (options.modelImage) {
+      const modelImage = decodeURIComponent(options.modelImage || '')
+      if (modelImage) {
+        // 将用户上传的照片添加到模特列表，并设置为当前选中的模特
+        this.addCustomModel(modelImage, '我的照片')
+      }
+    } else {
+      // 如果没有传入，尝试从用户信息中加载保存的模特照片
+      this.loadSavedModelImage()
     }
   },
   computed: {
@@ -165,17 +211,23 @@ export default {
   },
   methods: {
     // 处理从商品详情页传入的商品信息
+    // options.productImage: 商品图片（衣服图片）
+    // options.modelImage: 用户上传的模特照片（可选）
     handleProductFromDetail(options) {
       const productImage = decodeURIComponent(options.productImage || '')
       const productName = decodeURIComponent(options.productName || '商品')
       const clothType = options.clothType || 'top' // 'top' 或 'bottom'
       
-      console.log('从商品详情页接收商品信息:', {
-        productId: options.productId,
-        productImage: productImage,
-        productName: productName,
-        clothType: clothType
-      })
+      // 如果传入了用户上传的模特照片，设置为当前模特
+      if (options.modelImage) {
+        const modelImage = decodeURIComponent(options.modelImage || '')
+        if (modelImage) {
+          this.addCustomModel(modelImage, '我的照片')
+        }
+      } else {
+        // 如果没有传入，尝试从用户信息中加载保存的模特照片
+        this.loadSavedModelImage()
+      }
       
       // 处理图片URL
       const processedImageUrl = this.processImageUrl(productImage)
@@ -450,6 +502,167 @@ export default {
     onPersonChange(e) {
       this.personIndex = e.detail.value
       this.person_image_url = this.person_image_urls[this.personIndex].url
+    },
+    
+    // 处理模特选择
+    handleModelSelect() {
+      uni.showActionSheet({
+        itemList: ['立即上传图片', '相册选择', '从我的模特照片获取', '选择预设模特'],
+        success: (res) => {
+          if (res.tapIndex === 0) {
+            // 立即上传图片（拍照）
+            this.chooseImageFromCamera()
+          } else if (res.tapIndex === 1) {
+            // 相册选择
+            this.chooseImageFromAlbum()
+          } else if (res.tapIndex === 2) {
+            // 从我的模特照片获取
+            this.loadSavedModelImage(true)
+          } else if (res.tapIndex === 3) {
+            // 选择预设模特
+            this.showModelPicker()
+          }
+        },
+        fail: () => {
+          // 用户取消选择
+        }
+      })
+    },
+    
+    // 显示预设模特选择器
+    showModelPicker() {
+      // 显示图片滑动选择弹窗
+      this.tempPersonIndex = this.personIndex
+      this.showModelPickerPopup = true
+    },
+    
+    // 关闭模特选择弹窗
+    closeModelPicker() {
+      this.showModelPickerPopup = false
+    },
+    
+    // 滑动切换模特
+    onModelSwiperChange(e) {
+      this.tempPersonIndex = e.detail.current
+    },
+    
+    // 确认选择模特
+    confirmModelSelect() {
+      this.personIndex = this.tempPersonIndex
+      this.person_image_url = this.person_image_urls[this.personIndex].url
+      this.closeModelPicker()
+    },
+    
+    // 从相机选择图片
+    chooseImageFromCamera() {
+      uni.chooseImage({
+        count: 1,
+        sizeType: ['compressed'],
+        sourceType: ['camera'],
+        success: (res) => {
+          const tempFilePath = res.tempFilePaths[0]
+          this.addCustomModel(tempFilePath, '上传的照片')
+        },
+        fail: () => {
+          uni.showToast({
+            title: '取消拍照',
+            icon: 'none'
+          })
+        }
+      })
+    },
+    
+    // 从相册选择图片
+    chooseImageFromAlbum() {
+      uni.chooseImage({
+        count: 1,
+        sizeType: ['compressed'],
+        sourceType: ['album'],
+        success: (res) => {
+          const tempFilePath = res.tempFilePaths[0]
+          this.addCustomModel(tempFilePath, '上传的照片')
+        },
+        fail: () => {
+          uni.showToast({
+            title: '取消选择',
+            icon: 'none'
+          })
+        }
+      })
+    },
+    
+    // 添加自定义模特到列表
+    addCustomModel(imageUrl, name = '我的照片') {
+      // 检查是否已经存在相同的照片
+      const existingIndex = this.person_image_urls.findIndex(m => m.url === imageUrl)
+      if (existingIndex >= 0) {
+        // 如果已存在，直接选中
+        this.personIndex = existingIndex
+        this.person_image_url = imageUrl
+        return
+      }
+      
+      // 添加到列表开头
+      const customModel = {
+        name: name,
+        url: imageUrl
+      }
+      this.person_image_urls.unshift(customModel)
+      // 设置为当前选中的模特
+      this.person_image_url = imageUrl
+      this.personIndex = 0
+    },
+    
+    // 从用户信息中加载保存的模特照片
+    async loadSavedModelImage(showToast = false) {
+      try {
+        // 先从store中获取
+        const userInfo = this.$store.state.user
+        if (userInfo && userInfo.modelImage) {
+          let modelImage = userInfo.modelImage
+          if (!modelImage.startsWith('http://') && !modelImage.startsWith('https://')) {
+            modelImage = config.baseUrl + modelImage
+          }
+          this.addCustomModel(modelImage, '我的模特照片')
+          if (showToast) {
+            uni.showToast({
+              title: '已加载我的模特照片',
+              icon: 'success'
+            })
+          }
+          return
+        }
+        
+        // 如果store中没有，从API获取
+        const response = await getUserProfile()
+        if (response.data && response.data.modelImage) {
+          let modelImage = response.data.modelImage
+          if (!modelImage.startsWith('http://') && !modelImage.startsWith('https://')) {
+            modelImage = config.baseUrl + modelImage
+          }
+          this.addCustomModel(modelImage, '我的模特照片')
+          if (showToast) {
+            uni.showToast({
+              title: '已加载我的模特照片',
+              icon: 'success'
+            })
+          }
+        } else {
+          if (showToast) {
+            uni.showToast({
+              title: '您还没有上传模特照片',
+              icon: 'none'
+            })
+          }
+        }
+      } catch (error) {
+        if (showToast) {
+          uni.showToast({
+            title: '获取模特照片失败',
+            icon: 'none'
+          })
+        }
+      }
     },
     
     async sendMessage() {
@@ -803,6 +1016,142 @@ export default {
     background: #cbd5e0;
     color: #a0aec0;
     box-shadow: none;
+  }
+}
+
+/* 模特选择弹窗样式 */
+.model-picker-popup {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.model-picker-content {
+  width: 90%;
+  max-width: 600rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  overflow: hidden;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(100rpx);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.model-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 30rpx 30rpx 20rpx;
+  border-bottom: 1rpx solid #e2e8f0;
+}
+
+.model-picker-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #2d3748;
+}
+
+.model-picker-close {
+  width: 60rpx;
+  height: 60rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #f7fafc;
+  color: #4a5568;
+  font-size: 40rpx;
+  line-height: 1;
+  
+  &:active {
+    background: #e2e8f0;
+  }
+}
+
+.model-picker-body {
+  padding: 40rpx 20rpx;
+  height: 600rpx;
+}
+
+.model-swiper {
+  width: 100%;
+  height: 100%;
+}
+
+.model-swiper-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20rpx;
+}
+
+.model-item-wrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.model-preview-image {
+  width: 100%;
+  height: 480rpx;
+  border-radius: 16rpx;
+  background: #f7fafc;
+  margin-bottom: 20rpx;
+}
+
+.model-item-name {
+  font-size: 28rpx;
+  color: #4a5568;
+  font-weight: 500;
+  text-align: center;
+}
+
+.model-picker-footer {
+  padding: 20rpx 30rpx 30rpx;
+  border-top: 1rpx solid #e2e8f0;
+}
+
+.model-picker-confirm-btn {
+  width: 100%;
+  height: 80rpx;
+  line-height: 80rpx;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #ffffff;
+  border-radius: 40rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+  border: none;
+  box-shadow: 0 8rpx 20rpx rgba(102, 126, 234, 0.3);
+  
+  &:active {
+    opacity: 0.8;
   }
 }
 

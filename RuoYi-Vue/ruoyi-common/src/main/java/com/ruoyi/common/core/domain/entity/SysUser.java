@@ -2,9 +2,14 @@ package com.ruoyi.common.core.domain.entity;
 
 import java.util.Date;
 import java.util.List;
-import javax.validation.constraints.*;
+
+import javax.validation.constraints.Email;
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.Size;
+
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
+
 import com.ruoyi.common.annotation.Excel;
 import com.ruoyi.common.annotation.Excel.ColumnType;
 import com.ruoyi.common.annotation.Excel.Type;
@@ -51,6 +56,9 @@ public class SysUser extends BaseEntity
 
     /** 用户头像 */
     private String avatar;
+
+    /** 模特照片 */
+    private String modelImage;
 
     /** 密码 */
     private String password;
@@ -198,6 +206,16 @@ public class SysUser extends BaseEntity
     public void setAvatar(String avatar)
     {
         this.avatar = avatar;
+    }
+
+    public String getModelImage()
+    {
+        return modelImage;
+    }
+
+    public void setModelImage(String modelImage)
+    {
+        this.modelImage = modelImage;
     }
 
     public String getPassword()

@@ -7,7 +7,7 @@
           <view v-if="!avatar" class="cu-avatar xl round bg-white" @click="handleToLogin">
             <view class="iconfont icon-people text-gray icon"></view>
           </view>
-          <image v-if="avatar" @click="handleToInfo" :src="avatar" class="cu-avatar xl round" mode="widthFix">
+          <image v-if="avatar" @click="handleToInfo" :src="avatar" class="cu-avatar xl round" mode="aspectFill">
           </image>
           <view v-if="!name" @click="handleToLogin" class="login-tip">
             点击登录
@@ -439,6 +439,15 @@ page {
       border: 3px solid rgba(255, 255, 255, 0.8);
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
       z-index: 2;
+      border-radius: 50%;
+      overflow: hidden;
+      
+      image {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        display: block;
+      }
       
       .icon {
         font-size: 40px;

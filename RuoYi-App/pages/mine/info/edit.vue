@@ -27,7 +27,7 @@
         <text>基本信息</text>
       </view>
       
-      <view class="form-item" @click="editField('nickName', user.nickName)">
+      <view class="form-item">
         <view class="item-left">
           <view class="item-icon bg-blue">
             <view class="iconfont icon-user"></view>
@@ -36,11 +36,10 @@
         </view>
         <view class="item-right">
           <text class="item-value">{{ user.nickName || '未设置' }}</text>
-          <view class="iconfont icon-right"></view>
         </view>
       </view>
       
-      <view class="form-item" @click="editField('phonenumber', user.phonenumber)">
+      <view class="form-item">
         <view class="item-left">
           <view class="item-icon bg-green">
             <view class="iconfont icon-phone"></view>
@@ -49,11 +48,10 @@
         </view>
         <view class="item-right">
           <text class="item-value">{{ user.phonenumber || '未设置' }}</text>
-          <view class="iconfont icon-right"></view>
         </view>
       </view>
       
-      <view class="form-item" @click="editField('email', user.email)">
+      <view class="form-item">
         <view class="item-left">
           <view class="item-icon bg-orange">
             <view class="iconfont icon-mail"></view>
@@ -62,11 +60,10 @@
         </view>
         <view class="item-right">
           <text class="item-value">{{ user.email || '未设置' }}</text>
-          <view class="iconfont icon-right"></view>
         </view>
       </view>
       
-      <view class="form-item" @click="showSexPicker">
+      <view class="form-item">
         <view class="item-left">
           <view class="item-icon bg-purple">
             <view class="iconfont icon-gender"></view>
@@ -75,62 +72,9 @@
         </view>
         <view class="item-right">
           <text class="item-value">{{ getSexText(user.sex) }}</text>
-          <view class="iconfont icon-right"></view>
         </view>
       </view>
     </view>
-    
-    <!-- 编辑弹窗 -->
-    <uni-popup ref="editPopup" type="bottom">
-      <view class="edit-popup">
-        <view class="popup-header">
-          <text class="popup-title">编辑{{ editFieldName }}</text>
-          <view class="popup-close" @click="closeEditPopup">
-            <view class="iconfont icon-close"></view>
-          </view>
-        </view>
-        <view class="popup-content">
-          <input 
-            v-model="editValue" 
-            :placeholder="'请输入' + editFieldName"
-            :type="editFieldType"
-            class="edit-input"
-            @confirm="saveEdit"
-          />
-        </view>
-        <view class="popup-footer">
-          <button class="cancel-btn" @click="closeEditPopup">取消</button>
-          <button class="confirm-btn" @click="saveEdit">确定</button>
-        </view>
-      </view>
-    </uni-popup>
-    
-    <!-- 性别选择弹窗 -->
-    <uni-popup ref="sexPopup" type="bottom">
-      <view class="sex-popup">
-        <view class="popup-header">
-          <text class="popup-title">选择性别</text>
-          <view class="popup-close" @click="closeSexPopup">
-            <view class="iconfont icon-close"></view>
-          </view>
-        </view>
-        <view class="sex-options">
-          <view 
-            v-for="item in sexs" 
-            :key="item.value" 
-            class="sex-option"
-            :class="{ active: user.sex === item.value }"
-            @click="selectSex(item.value)"
-          >
-            <view class="sex-icon" :class="item.value === '0' ? 'bg-blue' : 'bg-pink'">
-              <view class="iconfont" :class="item.value === '0' ? 'icon-nan' : 'icon-nv'"></view>
-            </view>
-            <text>{{ item.text }}</text>
-            <view v-if="user.sex === item.value" class="iconfont icon-success selected-icon"></view>
-          </view>
-        </view>
-      </view>
-    </uni-popup>
   </view>
 </template>
 
@@ -148,10 +92,6 @@ export default {
         sex: ""
       },
       avatarUrl: '',
-      editFieldKey: '',
-      editFieldName: '',
-      editFieldType: 'text',
-      editValue: '',
       sexs: [
         { text: '男', value: "0" },
         { text: '女', value: "1" }
@@ -181,75 +121,6 @@ export default {
       return item ? item.text : '未设置'
     },
     
-    // 编辑字段
-    editField(key, value) {
-      this.editFieldKey = key
-      this.editValue = value || ''
-      
-      const fieldMap = {
-        nickName: { name: '昵称', type: 'text' },
-        phonenumber: { name: '手机号', type: 'number' },
-        email: { name: '邮箱', type: 'text' }
-      }
-      
-      this.editFieldName = fieldMap[key].name
-      this.editFieldType = fieldMap[key].type
-      this.$refs.editPopup.open()
-    },
-    
-    // 保存编辑
-    saveEdit() {
-      if (!this.editValue) {
-        this.$modal.showToast(this.editFieldName + '不能为空')
-        return
-      }
-      
-      // 验证手机号
-      if (this.editFieldKey === 'phonenumber') {
-        const phoneReg = /^1[3|4|5|6|7|8|9][0-9]\d{8}$/
-        if (!phoneReg.test(this.editValue)) {
-          this.$modal.showToast('请输入正确的手机号码')
-          return
-        }
-      }
-      
-      // 验证邮箱
-      if (this.editFieldKey === 'email') {
-        const emailReg = /^[a-zA-Z0-9_-]+@[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)+$/
-        if (!emailReg.test(this.editValue)) {
-          this.$modal.showToast('请输入正确的邮箱地址')
-          return
-        }
-      }
-      
-      this.user[this.editFieldKey] = this.editValue
-      this.submitUpdate()
-      this.closeEditPopup()
-    },
-    
-    // 关闭编辑弹窗
-    closeEditPopup() {
-      this.$refs.editPopup.close()
-      this.editValue = ''
-    },
-    
-    // 显示性别选择器
-    showSexPicker() {
-      this.$refs.sexPopup.open()
-    },
-    
-    // 选择性别
-    selectSex(value) {
-      this.user.sex = value
-      this.submitUpdate()
-      this.closeSexPopup()
-    },
-    
-    // 关闭性别选择弹窗
-    closeSexPopup() {
-      this.$refs.sexPopup.close()
-    },
-    
     // 提交更新
     submitUpdate() {
       updateUserProfile(this.user).then(response => {
@@ -263,14 +134,13 @@ export default {
     
     // 选择头像
     handleChooseAvatar() {
-      const that = this
       uni.chooseImage({
         count: 1,
         sizeType: ['compressed'],
         sourceType: ['album', 'camera'],
         success: (res) => {
           const tempFilePath = res.tempFilePaths[0]
-          that.uploadAvatar(tempFilePath)
+          this.uploadAvatar(tempFilePath)
         }
       })
     },
@@ -504,152 +374,6 @@ page {
 .item-right .iconfont {
   font-size: 14px;
   color: #cbd5e0;
-}
-
-/* 编辑弹窗 */
-.edit-popup, .sex-popup {
-  background: #fff;
-  border-radius: 20px 20px 0 0;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.popup-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.popup-title {
-  font-size: 17px;
-  font-weight: 600;
-  color: #2d3748;
-}
-
-.popup-close {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #f7fafc;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  
-  &:active {
-    background: #e2e8f0;
-    transform: scale(0.9);
-  }
-  
-  .iconfont {
-    font-size: 16px;
-    color: #718096;
-  }
-}
-
-.popup-content {
-  padding: 20px;
-}
-
-.edit-input {
-  width: 100%;
-  height: 48px;
-  padding: 0 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  font-size: 15px;
-  transition: all 0.3s ease;
-  
-  &:focus {
-    border-color: #667eea;
-    background: #f7fafc;
-  }
-}
-
-.popup-footer {
-  display: flex;
-  gap: 12px;
-  padding: 0 20px 20px;
-}
-
-.cancel-btn, .confirm-btn {
-  flex: 1;
-  height: 48px;
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.cancel-btn {
-  background: #f0f2f5;
-  color: #718096;
-  
-  &:active {
-    background: #e2e5e9;
-  }
-}
-
-.confirm-btn {
-  background: linear-gradient(135deg, #a8b5d1, #8a9ab5);
-  color: #fff;
-  
-  &:active {
-    opacity: 0.8;
-  }
-}
-
-/* 性别选择 */
-.sex-options {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.sex-option {
-  display: flex;
-  align-items: center;
-  padding: 16px;
-  border-radius: 12px;
-  background: #f7fafc;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  
-  &.active {
-    background: rgba(168, 181, 209, 0.1);
-    border: 2px solid #a8b5d1;
-  }
-  
-  &:active {
-    transform: scale(0.98);
-  }
-}
-
-.sex-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 12px;
-  
-  .iconfont {
-    font-size: 24px;
-    color: #fff;
-  }
-}
-
-.selected-icon {
-  margin-left: auto;
-  font-size: 20px;
-  color: #a8b5d1;
 }
 
 /* 颜色定义 */

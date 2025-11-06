@@ -2,7 +2,9 @@ package com.ruoyi.system.mapper;
 
 import java.util.Date;
 import java.util.List;
+
 import org.apache.ibatis.annotations.Param;
+
 import com.ruoyi.common.core.domain.entity.SysUser;
 
 /**
@@ -76,6 +78,15 @@ public interface SysUserMapper
      * @return 结果
      */
     public int updateUserAvatar(@Param("userId") Long userId, @Param("avatar") String avatar);
+
+    /**
+     * 修改用户模特照片
+     * 
+     * @param userId 用户ID
+     * @param modelImage 模特照片地址
+     * @return 结果
+     */
+    public int updateUserModelImage(@Param("userId") Long userId, @Param("modelImage") String modelImage);
 
     /**
      * 修改用户状态

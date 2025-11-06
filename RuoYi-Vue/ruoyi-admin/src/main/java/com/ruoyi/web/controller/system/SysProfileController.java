@@ -1,6 +1,7 @@
 package com.ruoyi.web.controller.system;
 
 import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+
 import com.ruoyi.common.annotation.Log;
 import com.ruoyi.common.config.RuoYiConfig;
 import com.ruoyi.common.core.controller.BaseController;
@@ -68,6 +70,7 @@ public class SysProfileController extends BaseController
         currentUser.setEmail(user.getEmail());
         currentUser.setPhonenumber(user.getPhonenumber());
         currentUser.setSex(user.getSex());
+        currentUser.setModelImage(user.getModelImage());
         if (StringUtils.isNotEmpty(user.getPhonenumber()) && !userService.checkPhoneUnique(currentUser))
         {
             return error("修改用户'" + loginUser.getUsername() + "'失败，手机号码已存在");
@@ -139,6 +142,36 @@ public class SysProfileController extends BaseController
                 ajax.put("imgUrl", avatar);
                 // 更新缓存用户头像
                 loginUser.getUser().setAvatar(avatar);
+                tokenService.setLoginUser(loginUser);
+                return ajax;
+            }
+        }
+        return error("上传图片异常，请联系管理员");
+    }
+
+    /**
+     * 模特照片上传
+     */
+    @Log(title = "用户模特照片", businessType = BusinessType.UPDATE)
+    @PostMapping("/modelImage")
+    public AjaxResult modelImage(@RequestParam("modelfile") MultipartFile file) throws Exception
+    {
+        if (!file.isEmpty())
+        {
+            LoginUser loginUser = getLoginUser();
+            // 使用上传路径保存模特照片，而不是头像路径
+            String modelImage = FileUploadUtils.upload(RuoYiConfig.getUploadPath() + "/model", file, MimeTypeUtils.IMAGE_EXTENSION, true);
+            if (userService.updateUserModelImage(loginUser.getUserId(), modelImage))
+            {
+                String oldModelImage = loginUser.getUser().getModelImage();
+                if (StringUtils.isNotEmpty(oldModelImage))
+                {
+                    FileUtils.deleteFile(RuoYiConfig.getProfile() + FileUtils.stripPrefix(oldModelImage));
+                }
+                AjaxResult ajax = AjaxResult.success();
+                ajax.put("imgUrl", modelImage);
+                // 更新缓存用户模特照片
+                loginUser.getUser().setModelImage(modelImage);
                 tokenService.setLoginUser(loginUser);
                 return ajax;
             }

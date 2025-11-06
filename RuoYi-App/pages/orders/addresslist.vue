@@ -26,7 +26,11 @@
           v-for="(address, index) in addressList" 
           :key="address.id || index"
           class="address-card"
-          :class="{ 'default-address': address.isDefault, 'selectable': mode === 'select' }"
+          :class="{ 
+            'default-address': address.isDefault, 
+            'selectable': mode === 'select',
+            'selected': mode === 'select' && isAddressSelected(address)
+          }"
           @click="mode === 'select' ? selectAddress(address) : null"
         >
           <!-- 地址头部：姓名 + 手机号 + 标签 -->
@@ -46,22 +50,32 @@
             <text class="address-text">{{ address.fullAddress }}</text>
           </view>
 
-          <!-- 底部操作栏（管理模式显示） -->
-          <view v-if="mode === 'manage'" class="address-footer">
-            <!-- 左侧：设为默认 -->
-            <view class="default-checkbox" @click.stop="toggleDefault(address)">
-              <view class="checkbox" :class="{ checked: address.isDefault }">
-                <text v-if="address.isDefault" class="check-icon">✓</text>
+          <!-- 底部操作栏 -->
+          <view class="address-footer">
+            <!-- 管理模式：显示完整操作 -->
+            <template v-if="mode === 'manage'">
+              <!-- 左侧：设为默认 -->
+              <view class="default-checkbox" @click.stop="toggleDefault(address)">
+                <view class="checkbox" :class="{ checked: address.isDefault }">
+                  <text v-if="address.isDefault" class="check-icon">✓</text>
+                </view>
+                <text class="checkbox-label">已默认</text>
               </view>
-              <text class="checkbox-label">已默认</text>
-            </view>
 
-            <!-- 右侧：操作按钮 -->
-            <view class="action-buttons">
-              <button class="action-btn delete-btn" @click.stop="deleteAddress(address)">删除</button>
-              <button class="action-btn copy-btn" @click.stop="copyAddress(address)">复制</button>
-              <button class="action-btn edit-btn" @click.stop="editAddress(address)">修改</button>
-            </view>
+              <!-- 右侧：操作按钮 -->
+              <view class="action-buttons">
+                <button class="action-btn delete-btn" @click.stop="deleteAddress(address)">删除</button>
+                <button class="action-btn copy-btn" @click.stop="copyAddress(address)">复制</button>
+                <button class="action-btn edit-btn" @click.stop="editAddress(address)">修改</button>
+              </view>
+            </template>
+            
+            <!-- 选择模式：只显示编辑按钮 -->
+            <template v-else>
+              <view class="select-mode-footer">
+                <button class="edit-btn-select" @click.stop="editAddress(address)">编辑</button>
+              </view>
+            </template>
           </view>
         </view>
       </view>
@@ -103,9 +117,21 @@ export default {
   onShow() {
     // 从新增/编辑页面返回时刷新列表
     this.loadAddressList()
+    // 如果是选择模式，检查是否需要更新选中的地址
+    if (this.mode === 'select') {
+      this.updateSelectedAddressIfNeeded()
+    }
   },
   
   methods: {
+    // 判断地址是否被选中
+    isAddressSelected(address) {
+      const selectedAddress = uni.getStorageSync('selectedAddress')
+      if (!selectedAddress || !selectedAddress.addressId) {
+        return false
+      }
+      return selectedAddress.addressId === address.id
+    },
     // 选择地址（选择模式下使用）
     selectAddress(address) {
       // 保存选中的地址到缓存
@@ -120,7 +146,7 @@ export default {
         fullAddress: address.fullAddress
       })
       
-      // 返回到订单确认页面
+      // 返回到商品详情页面
       uni.navigateBack({
         delta: 1
       })
@@ -405,9 +431,39 @@ export default {
     
     // 编辑地址
     editAddress(address) {
+      // 保存当前编辑的地址ID，用于编辑后更新选中地址
+      if (this.mode === 'select') {
+        uni.setStorageSync('editingAddressId', address.id)
+      }
       uni.navigateTo({
         url: `/pages/orders/address?id=${address.id}`
       })
+    },
+    // 更新选中的地址（如果编辑的是当前选中的地址）
+    updateSelectedAddressIfNeeded() {
+      const editingAddressId = uni.getStorageSync('editingAddressId')
+      const selectedAddress = uni.getStorageSync('selectedAddress')
+      
+      // 如果编辑的地址是当前选中的地址，需要更新缓存
+      if (editingAddressId && selectedAddress && selectedAddress.addressId === editingAddressId) {
+        // 从地址列表中查找更新后的地址信息
+        const updatedAddress = this.addressList.find(addr => addr.id === editingAddressId)
+        if (updatedAddress) {
+          uni.setStorageSync('selectedAddress', {
+            addressId: updatedAddress.id,
+            receiverName: updatedAddress.receiverName,
+            phone: updatedAddress.phone,
+            province: updatedAddress.province,
+            city: updatedAddress.city,
+            district: updatedAddress.district,
+            detailAddress: updatedAddress.detailAddress,
+            fullAddress: updatedAddress.fullAddress
+          })
+        }
+      }
+      
+      // 清除编辑标记
+      uni.removeStorageSync('editingAddressId')
     },
     
     // 新增地址
@@ -534,10 +590,22 @@ export default {
   box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
 }
 
+/* 选中状态的地址卡片：浅红色边框 */
+.address-card.selectable.selected {
+  border: 2rpx solid #ff6b9d;
+  box-shadow: 0 2rpx 12rpx rgba(255, 107, 157, 0.2);
+}
+
 /* 默认地址卡片：添加特殊样式 */
 .address-card.default-address {
   border: 2rpx solid #FF4444;
   box-shadow: 0 4rpx 16rpx rgba(255, 68, 68, 0.15);
+}
+
+/* 默认地址且选中状态：保持红色边框，但添加选中效果 */
+.address-card.default-address.selected {
+  border: 2rpx solid #ff6b9d;
+  box-shadow: 0 4rpx 16rpx rgba(255, 107, 157, 0.25);
 }
 
 /* 默认地址卡片：左上角标识 */
@@ -686,6 +754,23 @@ export default {
     color: #666;
     border: 1rpx solid #e5e5e5;
   }
+}
+
+/* 选择模式下的编辑按钮 */
+.select-mode-footer {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.edit-btn-select {
+  padding: 12rpx 32rpx;
+  font-size: 28rpx;
+  border-radius: 8rpx;
+  border: none;
+  background: #ff4444;
+  color: #fff;
+  line-height: 1;
 }
 
 /* 加载中 */

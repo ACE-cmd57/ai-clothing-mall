@@ -27,7 +27,7 @@
         <text>基本信息</text>
       </view>
       
-      <view class="form-item" @click="editField('nickName', user.nickName)">
+      <view class="form-item">
         <view class="item-left">
           <view class="item-icon bg-blue">
             <view class="iconfont icon-user"></view>
@@ -35,12 +35,17 @@
           <text class="item-label">昵称</text>
         </view>
         <view class="item-right">
-          <text class="item-value">{{ user.nickName || '未设置' }}</text>
-          <view class="iconfont icon-right"></view>
+          <input 
+            v-model="user.nickName" 
+            placeholder="请输入昵称"
+            class="form-input"
+            @blur="handleFieldBlur('nickName')"
+            @confirm="handleFieldConfirm('nickName')"
+          />
         </view>
       </view>
       
-      <view class="form-item" @click="editField('phonenumber', user.phonenumber)">
+      <view class="form-item">
         <view class="item-left">
           <view class="item-icon bg-green">
             <image src="/static/phone.png" class="icon-img" mode="aspectFit"></image>
@@ -48,12 +53,19 @@
           <text class="item-label">手机号</text>
         </view>
         <view class="item-right">
-          <text class="item-value">{{ user.phonenumber || '未设置' }}</text>
-          <view class="iconfont icon-right"></view>
+          <input 
+            v-model="user.phonenumber" 
+            placeholder="请输入手机号"
+            type="number"
+            maxlength="11"
+            class="form-input"
+            @blur="handleFieldBlur('phonenumber')"
+            @confirm="handleFieldConfirm('phonenumber')"
+          />
         </view>
       </view>
       
-      <view class="form-item" @click="editField('email', user.email)">
+      <view class="form-item">
         <view class="item-left">
           <view class="item-icon bg-orange">
             <image src="/static/email.png" class="icon-img" mode="aspectFit"></image>
@@ -61,12 +73,18 @@
           <text class="item-label">邮箱</text>
         </view>
         <view class="item-right">
-          <text class="item-value">{{ user.email || '未设置' }}</text>
-          <view class="iconfont icon-right"></view>
+          <input 
+            v-model="user.email" 
+            placeholder="请输入邮箱"
+            type="text"
+            class="form-input"
+            @blur="handleFieldBlur('email')"
+            @confirm="handleFieldConfirm('email')"
+          />
         </view>
       </view>
       
-      <view class="form-item" @click="showSexPicker">
+      <view class="form-item">
         <view class="item-left">
           <view class="item-icon bg-purple">
             <image src="/static/sex.png" class="icon-img" mode="aspectFit"></image>
@@ -74,68 +92,49 @@
           <text class="item-label">性别</text>
         </view>
         <view class="item-right">
-          <text class="item-value">{{ getSexText(user.sex) }}</text>
-          <view class="iconfont icon-right"></view>
+          <picker 
+            :value="sexIndex" 
+            :range="sexs" 
+            range-key="text"
+            @change="onSexChange"
+          >
+            <view class="picker-view">
+              <text class="picker-text">{{ getSexText(user.sex) }}</text>
+              <view class="iconfont icon-right"></view>
+            </view>
+          </picker>
+        </view>
+      </view>
+      
+      <view class="form-item" @click="handleChooseModelImage">
+        <view class="item-left">
+          <view class="item-icon bg-pink">
+            <view class="iconfont icon-camera">
+				<image src="/static/model.png" class="icon-img" mode="aspectFit"></image>
+			</view>
+          </view>
+          <text class="item-label">模特照片</text>
+        </view>
+        <view class="item-right">
+          <view class="model-image-wrapper">
+            <image 
+              v-if="modelImageUrl" 
+              :src="modelImageUrl" 
+              class="model-image-preview" 
+              mode="aspectFill"
+            ></image>
+            <text v-else class="model-image-placeholder">点击上传</text>
+            <view class="iconfont icon-right"></view>
+          </view>
         </view>
       </view>
     </view>
     
-    <!-- 编辑弹窗 -->
-    <uni-popup ref="editPopup" type="bottom">
-      <view class="edit-popup">
-        <view class="popup-header">
-          <text class="popup-title">编辑{{ editFieldName }}</text>
-          <view class="popup-close" @click="closeEditPopup">
-            <view class="iconfont icon-close"></view>
-          </view>
-        </view>
-        <view class="popup-content">
-          <input 
-            v-model="editValue" 
-            :placeholder="'请输入' + editFieldName"
-            :type="editFieldType"
-            class="edit-input"
-            @confirm="saveEdit"
-          />
-        </view>
-        <view class="popup-footer">
-          <button class="cancel-btn" @click="closeEditPopup">取消</button>
-          <button class="confirm-btn" @click="saveEdit">确定</button>
-        </view>
-      </view>
-    </uni-popup>
-    
-    <!-- 性别选择弹窗 -->
-    <uni-popup ref="sexPopup" type="bottom">
-      <view class="sex-popup">
-        <view class="popup-header">
-          <text class="popup-title">选择性别</text>
-          <view class="popup-close" @click="closeSexPopup">
-            <view class="iconfont icon-close"></view>
-          </view>
-        </view>
-        <view class="sex-options">
-          <view 
-            v-for="item in sexs" 
-            :key="item.value" 
-            class="sex-option"
-            :class="{ active: user.sex === item.value }"
-            @click="selectSex(item.value)"
-          >
-            <view class="sex-icon" :class="item.value === '0' ? 'bg-blue' : 'bg-pink'">
-              <view class="iconfont" :class="item.value === '0' ? 'icon-nan' : 'icon-nv'"></view>
-            </view>
-            <text>{{ item.text }}</text>
-            <view v-if="user.sex === item.value" class="iconfont icon-success selected-icon"></view>
-          </view>
-        </view>
-      </view>
-    </uni-popup>
   </view>
 </template>
 
 <script>
-import { getUserProfile, updateUserProfile, uploadAvatar } from "@/api/system/user"
+import { getUserProfile, updateUserProfile, uploadAvatar, uploadModelImage } from "@/api/system/user"
 import config from '@/config'
 
 export default {
@@ -148,10 +147,8 @@ export default {
         sex: ""
       },
       avatarUrl: '',
-      editFieldKey: '',
-      editFieldName: '',
-      editFieldType: 'text',
-      editValue: '',
+      modelImageUrl: '', // 模特照片URL
+      originalUser: {}, // 保存原始用户数据，用于比较是否有变化
       sexs: [
         { text: '男', value: "0" },
         { text: '女', value: "1" }
@@ -160,6 +157,16 @@ export default {
   },
   onLoad() {
     this.getUser()
+  },
+  computed: {
+    // 获取性别索引
+    sexIndex() {
+      if (!this.sexs || !Array.isArray(this.sexs) || this.sexs.length === 0) {
+        return 0
+      }
+      const index = this.sexs.findIndex(s => s.value === this.user.sex)
+      return index >= 0 ? index : 0
+    }
   },
   methods: {
     // 返回上一页
@@ -171,93 +178,115 @@ export default {
     getUser() {
       getUserProfile().then(response => {
         this.user = response.data
+        // 保存原始数据用于比较
+        this.originalUser = JSON.parse(JSON.stringify(response.data))
         this.avatarUrl = this.$store.state.user.avatar || '/static/logo.png'
+        // 获取模特照片
+        if (response.data.modelImage) {
+          // 如果 modelImage 是相对路径，拼接 baseUrl
+          if (response.data.modelImage.startsWith('http://') || response.data.modelImage.startsWith('https://')) {
+            this.modelImageUrl = response.data.modelImage
+          } else {
+            this.modelImageUrl = config.baseUrl + response.data.modelImage
+          }
+        } else {
+          this.modelImageUrl = ''
+        }
+        // 确保 originalUser 中也包含 modelImage
+        if (response.data.modelImage) {
+          this.originalUser.modelImage = response.data.modelImage
+        }
       })
     },
     
     // 获取性别文本
     getSexText(sex) {
+      if (!this.sexs || !Array.isArray(this.sexs) || this.sexs.length === 0) {
+        return '未设置'
+      }
       const item = this.sexs.find(s => s.value === sex)
       return item ? item.text : '未设置'
     },
     
-    // 编辑字段
-    editField(key, value) {
-      this.editFieldKey = key
-      this.editValue = value || ''
-      
-      const fieldMap = {
-        nickName: { name: '昵称', type: 'text' },
-        phonenumber: { name: '手机号', type: 'number' },
-        email: { name: '邮箱', type: 'text' }
+    // 性别选择改变
+    onSexChange(e) {
+      if (!this.sexs || !Array.isArray(this.sexs) || this.sexs.length === 0) {
+        return
       }
-      
-      this.editFieldName = fieldMap[key].name
-      this.editFieldType = fieldMap[key].type
-      this.$refs.editPopup.open()
+      const index = parseInt(e.detail.value)
+      const selectedSex = this.sexs[index]
+      if (selectedSex && selectedSex.value !== this.user.sex) {
+        this.user.sex = selectedSex.value
+        this.validateAndSave('sex')
+      }
     },
     
-    // 保存编辑
-    saveEdit() {
-      if (!this.editValue) {
-        this.$modal.showToast(this.editFieldName + '不能为空')
+    // 输入框失去焦点时保存
+    handleFieldBlur(key) {
+      this.validateAndSave(key)
+    },
+    
+    // 输入框确认时保存
+    handleFieldConfirm(key) {
+      this.validateAndSave(key)
+    },
+    
+    // 验证并保存字段
+    validateAndSave(key) {
+      const value = this.user[key]
+      const originalValue = this.originalUser[key]
+      
+      // 如果值没有变化，不保存
+      if (value === originalValue) {
         return
       }
       
       // 验证手机号
-      if (this.editFieldKey === 'phonenumber') {
+      if (key === 'phonenumber' && value) {
         const phoneReg = /^1[3|4|5|6|7|8|9][0-9]\d{8}$/
-        if (!phoneReg.test(this.editValue)) {
+        if (!phoneReg.test(value)) {
           this.$modal.showToast('请输入正确的手机号码')
+          // 恢复原值
+          this.user[key] = originalValue
           return
         }
       }
       
       // 验证邮箱
-      if (this.editFieldKey === 'email') {
+      if (key === 'email' && value) {
         const emailReg = /^[a-zA-Z0-9_-]+@[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+)+$/
-        if (!emailReg.test(this.editValue)) {
+        if (!emailReg.test(value)) {
           this.$modal.showToast('请输入正确的邮箱地址')
+          // 恢复原值
+          this.user[key] = originalValue
           return
         }
       }
       
-      this.user[this.editFieldKey] = this.editValue
+      // 值有变化且验证通过，保存
       this.submitUpdate()
-      this.closeEditPopup()
-    },
-    
-    // 关闭编辑弹窗
-    closeEditPopup() {
-      this.$refs.editPopup.close()
-      this.editValue = ''
-    },
-    
-    // 显示性别选择器
-    showSexPicker() {
-      this.$refs.sexPopup.open()
-    },
-    
-    // 选择性别
-    selectSex(value) {
-      this.user.sex = value
-      this.submitUpdate()
-      this.closeSexPopup()
-    },
-    
-    // 关闭性别选择弹窗
-    closeSexPopup() {
-      this.$refs.sexPopup.close()
     },
     
     // 提交更新
     submitUpdate() {
       updateUserProfile(this.user).then(response => {
         this.$modal.msgSuccess("修改成功")
+        // 更新原始数据
+        this.originalUser = JSON.parse(JSON.stringify(this.user))
+        // 如果更新了 modelImage，也要更新 modelImageUrl
+        if (this.user.modelImage) {
+          if (this.user.modelImage.startsWith('http://') || this.user.modelImage.startsWith('https://')) {
+            this.modelImageUrl = this.user.modelImage
+          } else {
+            this.modelImageUrl = config.baseUrl + this.user.modelImage
+          }
+        }
         // 更新store中的用户信息
         this.$store.dispatch('GetInfo')
       }).catch(error => {
         this.$modal.showToast('修改失败，请重试')
+        // 恢复原值
+        this.getUser()
       })
     },
     
@@ -289,6 +318,40 @@ export default {
       }).catch(error => {
         uni.hideLoading()
         this.$modal.showToast('头像上传失败')
+      })
+    },
+    
+    // 选择模特照片
+    handleChooseModelImage() {
+      uni.chooseImage({
+        count: 1,
+        sizeType: ['compressed'],
+        sourceType: ['album', 'camera'],
+        success: (res) => {
+          const tempFilePath = res.tempFilePaths[0]
+          this.uploadModelImage(tempFilePath)
+        }
+      })
+    },
+    
+    // 上传模特照片
+    uploadModelImage(filePath) {
+      uni.showLoading({ title: '上传中...' })
+      
+      // 使用模特照片上传接口上传图片
+      const data = { name: 'modelfile', filePath: filePath }
+      uploadModelImage(data).then(response => {
+        const modelImageUrl = config.baseUrl + response.imgUrl
+        // 更新用户信息中的 modelImage 字段
+        this.user.modelImage = response.imgUrl
+        this.modelImageUrl = modelImageUrl
+        // 保存到数据库
+        this.submitUpdate()
+        uni.hideLoading()
+        this.$modal.msgSuccess('模特照片上传成功')
+      }).catch(error => {
+        uni.hideLoading()
+        this.$modal.showToast('模特照片上传失败')
       })
     }
   }
@@ -511,150 +574,50 @@ page {
   color: #cbd5e0;
 }
 
-/* 编辑弹窗 */
-.edit-popup, .sex-popup {
-  background: #fff;
-  border-radius: 20px 20px 0 0;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-
-.popup-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.popup-title {
-  font-size: 17px;
-  font-weight: 600;
-  color: #2d3748;
-}
-
-.popup-close {
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: #f7fafc;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  
-  &:active {
-    background: #e2e8f0;
-    transform: scale(0.9);
-  }
-  
-  .iconfont {
-    font-size: 16px;
-    color: #718096;
-  }
-}
-
-.popup-content {
-  padding: 20px;
-}
-
-.edit-input {
-  width: 100%;
-  height: 48px;
-  padding: 0 16px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  font-size: 15px;
-  transition: all 0.3s ease;
-  
-  &:focus {
-    border-color: #667eea;
-    background: #f7fafc;
-  }
-}
-
-.popup-footer {
-  display: flex;
-  gap: 12px;
-  padding: 0 20px 20px;
-}
-
-.cancel-btn, .confirm-btn {
+.form-input {
   flex: 1;
-  height: 48px;
-  border-radius: 12px;
-  font-size: 15px;
-  font-weight: 600;
+  text-align: right;
+  font-size: 14px;
+  color: #333;
+  padding: 0;
   border: none;
-  cursor: pointer;
-  transition: all 0.3s ease;
+  background: transparent;
+  min-width: 0;
 }
 
-.cancel-btn {
-  background: #f0f2f5;
-  color: #718096;
-  
-  &:active {
-    background: #e2e5e9;
-  }
+.form-input::placeholder {
+  color: #cbd5e0;
 }
 
-.confirm-btn {
-  background: linear-gradient(135deg, #a8b5d1, #8a9ab5);
-  color: #fff;
-  
-  &:active {
-    opacity: 0.8;
-  }
-}
-
-/* 性别选择 */
-.sex-options {
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.sex-option {
+/* Picker选择器 */
+.picker-view {
   display: flex;
   align-items: center;
-  padding: 16px;
-  border-radius: 12px;
-  background: #f7fafc;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  position: relative;
-  
-  &.active {
-    background: rgba(168, 181, 209, 0.1);
-    border: 2px solid #a8b5d1;
-  }
-  
-  &:active {
-    transform: scale(0.98);
-  }
+  gap: 8px;
 }
 
-.sex-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
+.picker-text {
+  font-size: 14px;
+  color: #333;
+}
+
+/* 模特照片 */
+.model-image-wrapper {
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin-right: 12px;
-  
-  .iconfont {
-    font-size: 24px;
-    color: #fff;
-  }
+  gap: 8px;
 }
 
-.selected-icon {
-  margin-left: auto;
-  font-size: 20px;
-  color: #a8b5d1;
+.model-image-preview {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 8rpx;
+  background-color: #f0f0f0;
+}
+
+.model-image-placeholder {
+  font-size: 14px;
+  color: #cbd5e0;
 }
 
 /* 颜色定义 */

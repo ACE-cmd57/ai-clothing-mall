@@ -39,3 +39,12 @@ export function uploadAvatar(data) {
     filePath: data.filePath
   })
 }
+
+// 用户模特照片上传
+export function uploadModelImage(data) {
+  return upload({
+    url: '/system/user/profile/modelImage',
+    name: data.name,
+    filePath: data.filePath
+  })
+}

@@ -356,6 +356,19 @@ public class SysUserServiceImpl implements ISysUserService
     }
 
     /**
+     * 修改用户模特照片
+     * 
+     * @param userId 用户ID
+     * @param modelImage 模特照片地址
+     * @return 结果
+     */
+    @Override
+    public boolean updateUserModelImage(Long userId, String modelImage)
+    {
+        return userMapper.updateUserModelImage(userId, modelImage) > 0;
+    }
+
+    /**
      * 更新用户登录信息（IP和登录时间）
      * 
      * @param userId 用户ID

@@ -2,6 +2,7 @@ package com.ruoyi.system.service;
 
 import java.util.Date;
 import java.util.List;
+
 import com.ruoyi.common.core.domain.entity.SysUser;
 
 /**
@@ -161,6 +162,15 @@ public interface ISysUserService
      * @return 结果
      */
     public boolean updateUserAvatar(Long userId, String avatar);
+
+    /**
+     * 修改用户模特照片
+     * 
+     * @param userId 用户ID
+     * @param modelImage 模特照片地址
+     * @return 结果
+     */
+    public boolean updateUserModelImage(Long userId, String modelImage);
 
     /**
      * 更新用户登录信息（IP和登录时间）

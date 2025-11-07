@@ -2,8 +2,8 @@
 	<view class="product-detail-page">
 		<!-- 顶部导航栏 -->
 		<view class="page-header">
-			<view class="back-button" :class="{ 'disabled': isNavigating }" @click="goBack">
-				<text class="back-icon">◁</text>
+			<view class="detail-back-button" @click="goBack">
+				<text class="detail-back-icon">◁</text>
 			</view>
 		</view>
 		<view class="product-detail-container">
@@ -438,7 +438,7 @@
 	import { listAddress, getAddress, addAddress, updateAddress, delAddress, setDefaultAddress } from '@/api/app/address'
 	import { getUserProfile } from '@/api/system/user'
 	import config from '@/config'
-import { chatAPI } from '@/services/api'
+	import { chatAPI } from '@/services/api'
 	export default {
 		data() {
 			return {
@@ -2605,34 +2605,50 @@ import { chatAPI } from '@/services/api'
 .page-header {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
+	justify-content: flex-start;
 	padding: 20rpx 30rpx;
-	background: #FF6B6B;
-	color: white;
-	box-shadow: 0 2px 8px rgba(255, 107, 107, 0.2);
-	position: sticky;
+	background: transparent;
+	position: fixed;
 	top: 0;
+	left: 0;
+	right: 0;
 	z-index: 100;
+	pointer-events: none; /* 让背景可点击 */
 }
 
-.back-button {
-	width: 44rpx;
-	height: 44rpx;
+.page-header > * {
+	pointer-events: auto; /* 按钮可点击 */
+}
+
+.detail-back-button {
+	background-color: rgba(128, 128, 128, 0.9);
+	backdrop-filter: blur(10rpx);
+	-webkit-backdrop-filter: blur(10rpx);
+	border-radius: 8rpx;
+	padding: 10rpx 16rpx;
 	display: flex;
 	align-items: center;
 	justify-content: center;
+	transition: all 0.3s;
 	cursor: pointer;
-	transition: opacity 0.3s;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-.back-button.disabled {
-	opacity: 0.5;
-	pointer-events: none;
+.detail-back-button:active {
+	background-color: rgba(80, 80, 80, 0.95);
+	transform: scale(0.95);
 }
 
-.back-icon {
-	font-size: 36rpx;
-	color: white;
+.detail-back-icon {
+	font-size: 20rpx;
+	color: rgba(255, 255, 255, 0.8);
+	font-weight: 500;
+	line-height: 1;
+	transition: color 0.3s;
+}
+
+.detail-back-button:active .detail-back-icon {
+	color: #fff;
 }
 
 .product-detail-container {

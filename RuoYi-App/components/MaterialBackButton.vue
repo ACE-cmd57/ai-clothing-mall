@@ -70,8 +70,12 @@ export default {
       const styles = {
         width: sizeMap[this.size] || sizeMap.medium,
         height: sizeMap[this.size] || sizeMap.medium,
-        backgroundColor: this.color,
-        borderRadius: '50%'
+        backgroundColor: 'rgba(128, 128, 128, 0.3)',
+        borderRadius: '12rpx',
+        position: 'fixed',
+        top: '20rpx',
+        left: '20rpx',
+        zIndex: 999
       };
       
       if (this.shadow) {
@@ -224,10 +228,15 @@ export default {
   justify-content: center;
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
-  position: relative;
+  position: fixed;
+  top: 20rpx;
+  left: 20rpx;
+  z-index: 999;
   overflow: hidden;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 
 .material-back-button:active {
@@ -270,11 +279,11 @@ export default {
 }
 
 .back-icon {
-  color: white;
+  color: #FFFFFF;
   font-size: 24rpx;
   font-weight: bold;
   line-height: 1;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   position: relative;
   z-index: 2;
   transition: transform 0.2s ease;

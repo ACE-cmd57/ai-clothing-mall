@@ -2,23 +2,21 @@
   <view class="category-container">
     <!-- 顶部导航栏 -->
     <view class="top-nav">
-      <!-- Material Design 返回按钮 -->
-      <MaterialBackButton 
-        color="rgba(255, 107, 107, 1)" 
-        size="medium" 
-        :enableRipple="true"
-        :enableHaptic="true"
-        animationType="slide-out-right"
-        :animationDuration="300"
-        fallbackUrl="/pages/index"
-        @back="handleBackNavigation"
-      />
+      <!-- 返回按钮 -->
+      <view class="detail-back-button" @click="handleBackNavigation">
+        <text class="detail-back-icon">◁</text>
+      </view>
       
       <!-- 顶部搜索框 -->
       <view class="search-header">
         <view class="search-box">
-          <uni-icons type="search" size="18" color="#999"></uni-icons>
-          <input type="text" placeholder="搜索商品" v-model="searchQuery" @confirm="handleSearch" />
+          <input type="text" placeholder="搜索商品..." v-model="searchQuery" @keyup.enter="handleSearch" />
+          <image 
+            src="/static/images/tabbar/AI查询.png" 
+            class="ai-search-icon"
+            @click="goToAIMessage"
+          ></image>
+          <button class="search-btn" @click="handleSearch">搜索</button>
         </view>
       </view>
     </view>
@@ -86,14 +84,10 @@
 </template>
 
 <script>
-import MaterialBackButton from '@/components/MaterialBackButton.vue'
 import { listCategory } from '@/api/app/category'
 import config from '@/config'
 
 export default {
-  components: {
-    MaterialBackButton
-  },
   data() {
     return {
       searchQuery: '',
@@ -392,12 +386,29 @@ export default {
     
     // 处理搜索
     handleSearch() {
-      if (this.searchQuery.trim()) {
-        // 跳转到商品列表页面，传递搜索关键词
+      if (this.searchQuery.trim() !== '') {
+        // 跳转到商品列表页面，并传递搜索关键词
         uni.navigateTo({
-          url: `/pages/product/list?keyword=${encodeURIComponent(this.searchQuery)}&categoryName=搜索结果`
+          url: `/pages/product/list?keyword=${encodeURIComponent(this.searchQuery.trim())}`,
+          animationType: 'slide-in-right',
+          animationDuration: 300
+        });
+      } else {
+        uni.showToast({
+          title: '请输入搜索关键词',
+          icon: 'none',
+          duration: 1500
         });
       }
+    },
+    
+    // 跳转到AI智能对话页面
+    goToAIMessage() {
+      uni.navigateTo({
+        url: '/pages/aimessage/index',
+        animationType: 'slide-in-right',
+        animationDuration: 300
+      });
     },
     
     // 底部导航方法
@@ -550,30 +561,103 @@ export default {
 .top-nav {
   display: flex;
   align-items: center;
-  padding: 10px 16px;
+  justify-content: flex-end;
+  padding: 20rpx 30rpx;
   background-color: #fff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   z-index: 10;
+  position: relative;
 }
 
 .search-header {
-  flex: 1;
-  margin-left: 12px;
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin-left: 0;
 }
 
 .search-box {
   display: flex;
   align-items: center;
-  background-color: #f5f5f5;
-  border-radius: 20px;
-  padding: 8px 16px;
+  background: var(--brand-bg-primary, rgba(255, 255, 255, 0.9));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--brand-border-light, rgba(0, 0, 0, 0.1));
+  border-radius: 30px;
+  padding: 8px 15px;
+  box-shadow: var(--brand-shadow-light, 0 2px 8px rgba(0, 0, 0, 0.05));
+  transition: all 0.3s ease;
+  width: 85%; /* 设置搜索框宽度为100%以完全展开 */
 }
 
 .search-box input {
   flex: 1;
-  margin-left: 8px;
-  font-size: 14px;
-  color: #333;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 28rpx;
+  color: var(--text-dark, #333);
+}
+
+.search-box input::placeholder {
+  color: var(--text-light, #999);
+  font-size: 28rpx;
+}
+
+.ai-search-icon {
+  height: 40rpx;
+  width: 40rpx;
+  padding: 4rpx;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.search-btn {
+  background-color: orangered;
+  height: 50rpx;
+  width: 100rpx;
+  color: white;
+  font-size: 20rpx;
+  font-weight: bold;
+  border: none;
+  border-radius: 8rpx;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: 8rpx;
+}
+
+.detail-back-button {
+  position: absolute;
+  left: 30rpx;
+  background-color: rgba(128, 128, 128, 0.9);
+  backdrop-filter: blur(10rpx);
+  -webkit-backdrop-filter: blur(10rpx);
+  border-radius: 8rpx;
+  padding: 10rpx 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  z-index: 10;
+}
+
+.detail-back-button:active {
+  background-color: rgba(80, 80, 80, 0.95);
+  transform: scale(0.95);
+}
+
+.detail-back-icon {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 500;
+  line-height: 1;
+  transition: color 0.3s;
+}
+
+.detail-back-button:active .detail-back-icon {
+  color: #fff;
 }
 
 .main-content {

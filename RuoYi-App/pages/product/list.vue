@@ -1,19 +1,22 @@
 <template>
   <view class="product-list-container">
     <!-- 顶部导航栏 -->
-    <view class="page-header">
-      <view class="back-button" :class="{ 'disabled': isNavigating }" @click="goBack">
-        <text class="back-icon">◁</text>
+    <view class="page-header" :class="{ 'from-category': categoryId }">
+      <view class="detail-back-button" @click="goBack">
+        <text class="detail-back-icon">◁</text>
       </view>
-      <text class="page-title">{{ categoryName || '商品列表' }}</text>
-      <view class="header-right"></view>
-    </view>
-    
-    <!-- 搜索框 -->
-    <view class="search-container">
-      <view class="search-box">
-        <text class="search-icon">🔍</text>
-        <input type="text" placeholder="搜索商品" v-model="searchQuery" @confirm="handleSearch" />
+      
+      <!-- 搜索框 -->
+      <view class="search-container">
+        <view class="search-box">
+          <input type="text" :placeholder="(keyword || categoryName) ? (keyword || categoryName) : '搜索商品...'" :value="searchQuery || keyword || categoryName || ''" @input="onSearchInput" @keyup.enter="handleSearch" />
+          <image 
+            src="/static/images/tabbar/AI查询.png" 
+            class="ai-search-icon"
+            @click="goToAIMessage"
+          ></image>
+          <button class="search-btn" @click="handleSearch">搜索</button>
+        </view>
       </view>
     </view>
     
@@ -123,6 +126,10 @@ export default {
       this.keyword = decodeURIComponent(options.keyword);
       this.searchQuery = this.keyword;
     }
+    // 如果没有关键词也没有分类，显示默认提示
+    if (!this.keyword && !this.categoryId) {
+      this.searchQuery = '';
+    }
     // 加载商品数据
     this.loadProducts();
   },
@@ -200,13 +207,33 @@ export default {
     
     // 处理搜索
     handleSearch() {
-      if (this.searchQuery.trim()) {
+      if (this.searchQuery.trim() !== '') {
         // 重新加载商品列表，使用搜索关键词
-        this.keyword = this.searchQuery;
+        this.keyword = this.searchQuery.trim();
         this.page = 1;
         this.productList = [];
         this.loadProducts();
+      } else {
+        uni.showToast({
+          title: '请输入搜索关键词',
+          icon: 'none',
+          duration: 1500
+        });
       }
+    },
+    
+    // 跳转到AI智能对话页面
+    goToAIMessage() {
+      uni.navigateTo({
+        url: '/pages/aimessage/index',
+        animationType: 'slide-in-right',
+        animationDuration: 300
+      });
+    },
+    
+    // 搜索输入处理
+    onSearchInput(e) {
+      this.searchQuery = e.detail.value;
     },
     
     // 加载商品数据
@@ -233,12 +260,43 @@ export default {
       // 添加状态过滤，只查询上架商品（status = 0）
       queryParams.status = 0;
       
+      // 添加排序参数
+      if (this.sortType === 'price') {
+        // 价格排序：orderBy=salePrice, orderType=asc/desc
+        queryParams.orderBy = 'salePrice';
+        queryParams.orderType = this.sortDirection === 'asc' ? 'asc' : 'desc';
+      } else if (this.sortType === 'newest') {
+        // 新品排序：按创建时间降序
+        queryParams.orderBy = 'createTime';
+        queryParams.orderType = 'desc';
+      }
+      // default 不添加排序参数，使用默认排序
+      
       console.log('加载商品参数:', queryParams);
       const apiCall = listProduct(queryParams);
       
       apiCall.then(response => {
         const { rows, total } = response;
-        const newProducts = rows || [];
+        let newProducts = rows || [];
+        
+        // 如果后端不支持排序，在前端进行排序
+        if (this.sortType === 'price' && newProducts.length > 0) {
+          newProducts = [...newProducts].sort((a, b) => {
+            const priceA = parseFloat(a.salePrice || 0);
+            const priceB = parseFloat(b.salePrice || 0);
+            if (this.sortDirection === 'asc') {
+              return priceA - priceB;
+            } else {
+              return priceB - priceA;
+            }
+          });
+        } else if (this.sortType === 'newest' && newProducts.length > 0) {
+          newProducts = [...newProducts].sort((a, b) => {
+            const timeA = new Date(a.createTime || 0).getTime();
+            const timeB = new Date(b.createTime || 0).getTime();
+            return timeB - timeA; // 降序
+          });
+        }
         
         // 处理商品数据，确保有image字段并修正图片路径
         const processedProducts = newProducts.map(prod => {
@@ -463,83 +521,116 @@ export default {
 
 /* 搜索框样式 */
 .search-container {
-  padding: 15rpx 20rpx;
-  background: #fff;
-  border-bottom: 2rpx solid #eee;
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.05);
+  flex: 1;
+  margin-left: 100rpx; /* 为返回按钮留出空间 */
+  padding: 0;
 }
 
 .search-box {
   display: flex;
   align-items: center;
-  background: #f5f5f5;
-  border-radius: 35rpx;
-  padding: 0 30rpx;
-  height: 70rpx;
-  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.05);
-}
-
-.search-icon {
-  font-size: 28rpx;
-  margin-right: 15rpx;
+  background: var(--brand-bg-primary, rgba(255, 255, 255, 0.9));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--brand-border-light, rgba(0, 0, 0, 0.1));
+  border-radius: 25px;
+  padding: 8px 15px;
+  box-shadow: var(--brand-shadow-light, 0 2px 8px rgba(0, 0, 0, 0.05));
+  transition: all 0.3s ease;
 }
 
 .search-box input {
   flex: 1;
-  height: 70rpx;
-  font-size: 28rpx;
-  color: #333;
+  border: none;
   background: transparent;
   outline: none;
+  font-size: 28rpx;
+  color: var(--text-dark, #333);
+}
+
+.search-box input::placeholder {
+  color: var(--text-light, #999);
+  font-size: 28rpx;
+}
+
+.ai-search-icon {
+  height: 40rpx;
+  width: 40rpx;
+  padding: 4rpx;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.search-btn {
+  background-color: orangered;
+  height: 50rpx;
+  width: 100rpx;
+  color: white;
+  font-size: 20rpx;
+  font-weight: bold;
   border: none;
+  border-radius: 8rpx;
+  cursor: pointer;
+  flex-shrink: 0;
+  margin-left: 8rpx;
 }
 
 /* 顶部导航栏样式 */
 .page-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   padding: 20rpx 30rpx;
-  background: #FF6B6B;
-  color: white;
-  box-shadow: 0 4rpx 16rpx rgba(255, 107, 107, 0.2);
+  padding-left: 100rpx; /* 为返回按钮留出空间 */
+  background: transparent;
   position: sticky;
   top: 0;
   z-index: 100;
 }
 
-.back-button {
-  width: 44rpx;
-  height: 44rpx;
+.page-header.from-category {
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.page-header.from-category .search-box input {
+  color: #333;
+}
+
+.page-header.from-category .search-box input::placeholder {
+  color: #999;
+}
+
+.detail-back-button {
+  background-color: rgba(128, 128, 128, 0.9);
+  backdrop-filter: blur(10rpx);
+  -webkit-backdrop-filter: blur(10rpx);
+  border-radius: 8rpx;
+  padding: 10rpx 16rpx;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: all 0.3s;
   cursor: pointer;
-  transition: opacity 0.3s;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-.back-button.disabled {
-  opacity: 0.5;
-  pointer-events: none;
+.detail-back-button:active {
+  background-color: rgba(80, 80, 80, 0.95);
+  transform: scale(0.95);
 }
 
-.back-icon {
-  font-size: 36rpx;
-  color: white;
+.detail-back-icon {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.8);
+  font-weight: 500;
+  line-height: 1;
+  transition: color 0.3s;
 }
 
-.page-title {
-  flex: 1;
-  text-align: center;
-  font-size: 32rpx;
-  font-weight: 600;
-  color: white;
-  margin-right: 56rpx; /* 为返回按钮留出空间 */
+.detail-back-button:active .detail-back-icon {
+  color: #fff;
 }
 
-.header-right {
-  width: 44rpx;
-}
 
 /* 筛选栏样式 */
 .filter-bar {
@@ -693,12 +784,8 @@ export default {
     padding: 15rpx 20rpx;
   }
   
-  .page-title {
-    font-size: 30rpx;
-  }
-  
   .search-container {
-    padding: 10rpx 15rpx;
+    margin-left: 80rpx;
   }
   
   .search-box {

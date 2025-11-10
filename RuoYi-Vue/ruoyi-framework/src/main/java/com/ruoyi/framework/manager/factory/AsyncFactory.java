@@ -38,7 +38,7 @@ public class AsyncFactory
             final Object... args)
     {
         final UserAgent userAgent = UserAgent.parseUserAgentString(ServletUtils.getRequest().getHeader("User-Agent"));
-        final String ip = IpUtils.getIpAddr();
+        final String ip = IpUtils.getIpAddr(ServletUtils.getRequest());
         return new TimerTask()
         {
             @Override

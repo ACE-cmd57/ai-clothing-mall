@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.ProductReviewMapper">
+
+    <resultMap type="ProductReview" id="ProductReviewResult">
+        <result property="reviewId"    column="review_id"    />
+        <result property="spuId"    column="spu_id"    />
+        <result property="userId"    column="user_id"    />
+        <result property="orderId"    column="order_id"    />
+        <result property="rating"    column="rating"    />
+        <result property="content"    column="content"    />
+        <result property="imageList"    column="image_list"    />
+        <result property="reviewTime"    column="review_time"    />
+        <result property="status"    column="status"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"    column="remark"    />
+        <result property="orderNumber" column="order_number"/> <!-- ✅ 注意：列名是 order_number -->
+        <result property="nickName" column="nick_name"/>       <!-- ✅ 列名是 nick_name -->
+    </resultMap>
+
+    <sql id="selectMallProductReviewVo">
+        select review_id, spu_id, user_id, order_id, rating, content, image_list, review_time, status, create_by, create_time, update_by, update_time, remark from mall_product_review
+    </sql>
+
+    <select id="selectMallProductReviewList" parameterType="ProductReview" resultMap="ProductReviewResult">
+        <include refid="selectMallProductReviewVo"/>
+        <where>
+            <if test="spuId != null "> and spu_id = #{spuId}</if>
+            <if test="userId != null "> and user_id = #{userId}</if>
+            <if test="orderId != null "> and order_id = #{orderId}</if>
+            <if test="rating != null "> and rating = #{rating}</if>
+            <if test="content != null  and content != ''"> and content = #{content}</if>
+            <if test="imageList != null  and imageList != ''"> and image_list = #{imageList}</if>
+            <if test="reviewTime != null "> and review_time = #{reviewTime}</if>
+            <if test="status != null "> and status = #{status}</if>
+        </where>
+    </select>
+
+    <select id="selectMallProductReviewByReviewId" parameterType="Integer" resultMap="ProductReviewResult">
+        <include refid="selectMallProductReviewVo"/>
+        where review_id = #{reviewId}
+    </select>
+
+
+    <!-- 修改 selectMallProductReviewByOrderId，添加关联查询 -->
+    <select id="selectMallProductReviewByOrderId" parameterType="Integer" resultMap="ProductReviewResult">
+        SELECT
+        r.review_id,
+        r.spu_id,
+        r.user_id,
+        r.order_id,
+        r.rating,
+        r.content,
+        r.image_list,
+        r.review_time,
+        r.status,
+        r.create_by,
+        r.create_time,
+        r.update_by,
+        r.update_time,
+        r.remark,
+        o.order_number,
+        u.nick_name
+        FROM mall_product_review r
+        LEFT JOIN mall_order o ON r.order_id = o.order_id
+        LEFT JOIN sys_user u ON r.user_id = u.user_id
+        WHERE r.order_id = #{orderId}
+    </select>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <!--    <select id="selectReviewListByOrderId" resultMap="MallProductReviewResult">-->
+    <!--        SELECT-->
+    <!--        r.review_id,-->
+    <!--        r.spu_id,-->
+    <!--        r.user_id,-->
+    <!--        r.order_id,-->
+    <!--        r.rating,-->
+    <!--        r.content,-->
+    <!--        r.image_list,-->
+    <!--        r.review_time,-->
+    <!--        r.status,-->
+    <!--        r.create_by,-->
+    <!--        r.create_time,-->
+    <!--        r.update_by,-->
+    <!--        r.update_time,-->
+    <!--        r.remark,-->
+    <!--        o.order_number,      &lt;!&ndash; 新增 &ndash;&gt;-->
+    <!--        u.nick_name          &lt;!&ndash; 新增 &ndash;&gt;-->
+    <!--        FROM mall_product_review r-->
+    <!--        LEFT JOIN mall_order o ON r.order_id = o.order_id-->
+    <!--        LEFT JOIN sys_user u ON r.user_id = u.user_id-->
+    <!--        WHERE r.order_id = #{orderId}-->
+    <!--        AND r.del_flag = '0'   &lt;!&ndash; 建议加上，避免查到逻辑删除的数据 &ndash;&gt;-->
+    <!--    </select>-->
+    <!-- 根据订单ID查询评价列表 -->
+    <!--    <select id="selectReviewListByOrderId" parameterType="Long" resultMap="MallProductReviewResult">-->
+    <!--        SELECT-->
+    <!--        r.review_id,-->
+    <!--        r.spu_id,-->
+    <!--        r.user_id,-->
+    <!--        r.order_id,-->
+    <!--        r.rating,-->
+    <!--        r.content,-->
+    <!--        r.image_list,-->
+    <!--        r.review_time,-->
+    <!--        r.status,-->
+    <!--        r.create_by,-->
+    <!--        r.create_time,-->
+    <!--        r.update_by,-->
+    <!--        r.update_time,-->
+    <!--        r.remark,-->
+    <!--        o.order_number,-->
+    <!--        u.nick_name-->
+    <!--        FROM mall_product_review r-->
+    <!--        LEFT JOIN mall_order o ON r.order_id-->
+    <!--        LEFT JOIN sys_user u ON r.user_id-->
+    <!--        WHERE r.order_id = #{orderId}-->
+    <!--    </select>-->
+    <!--        LEFT JOIN mall_order o ON r.order_id = CAST(o.order_id AS SIGNED)-->
+    <!--        LEFT JOIN sys_user u ON r.user_id = CAST(u.user_id AS SIGNED)-->
+
+
+
+
+    <insert id="insertMallProductReview" parameterType="ProductReview" useGeneratedKeys="true" keyProperty="reviewId">
+        insert into mall_product_review
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="spuId != null">spu_id,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="orderId != null">order_id,</if>
+            <if test="rating != null">rating,</if>
+            <if test="content != null">content,</if>
+            <if test="imageList != null">image_list,</if>
+            <if test="reviewTime != null">review_time,</if>
+            <if test="status != null">status,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="spuId != null">#{spuId},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="orderId != null">#{orderId},</if>
+            <if test="rating != null">#{rating},</if>
+            <if test="content != null">#{content},</if>
+            <if test="imageList != null">#{imageList},</if>
+            <if test="reviewTime != null">#{reviewTime},</if>
+            <if test="status != null">#{status},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateMallProductReview" parameterType="ProductReview">
+        update mall_product_review
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="spuId != null">spu_id = #{spuId},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="rating != null">rating = #{rating},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="imageList != null">image_list = #{imageList},</if>
+            <if test="reviewTime != null">review_time = #{reviewTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where review_id = #{reviewId}
+    </update>
+
+    <delete id="deleteMallProductReviewByReviewId" parameterType="Integer">
+        delete from mall_product_review where review_id = #{reviewId}
+    </delete>
+
+    <delete id="deleteMallProductReviewByReviewIds" parameterType="String">
+        delete from mall_product_review where review_id in
+        <foreach item="reviewId" collection="array" open="(" separator="," close=")">
+            #{reviewId}
+        </foreach>
+    </delete>
+</mapper>

@@ -1,6 +1,5 @@
 package com.ruoyi.system.service;
 
-import java.util.Date;
 import java.util.List;
 
 import com.ruoyi.common.core.domain.entity.SysUser;
@@ -71,10 +70,18 @@ public interface ISysUserService
     /**
      * 校验用户名称是否唯一
      * 
+     * @param userName 用户名称
+     * @return 结果
+     */
+    public String checkUserNameUnique(String userName);
+
+    /**
+     * 校验用户名称是否唯一
+     * 
      * @param user 用户信息
      * @return 结果
      */
-    public boolean checkUserNameUnique(SysUser user);
+    public String checkUserNameUnique(SysUser user);
 
     /**
      * 校验手机号码是否唯一
@@ -82,7 +89,7 @@ public interface ISysUserService
      * @param user 用户信息
      * @return 结果
      */
-    public boolean checkPhoneUnique(SysUser user);
+    public String checkPhoneUnique(SysUser user);
 
     /**
      * 校验email是否唯一
@@ -90,7 +97,7 @@ public interface ISysUserService
      * @param user 用户信息
      * @return 结果
      */
-    public boolean checkEmailUnique(SysUser user);
+    public String checkEmailUnique(SysUser user);
 
     /**
      * 校验用户是否允许操作
@@ -157,30 +164,11 @@ public interface ISysUserService
     /**
      * 修改用户头像
      * 
-     * @param userId 用户ID
+     * @param userName 用户名
      * @param avatar 头像地址
      * @return 结果
      */
-    public boolean updateUserAvatar(Long userId, String avatar);
-
-    /**
-     * 修改用户模特照片
-     * 
-     * @param userId 用户ID
-     * @param modelImage 模特照片地址
-     * @return 结果
-     */
-    public boolean updateUserModelImage(Long userId, String modelImage);
-
-    /**
-     * 更新用户登录信息（IP和登录时间）
-     * 
-     * @param userId 用户ID
-     * @param loginIp 登录IP地址
-     * @param loginDate 登录时间
-     * @return 结果
-     */
-    public void updateLoginInfo(Long userId, String loginIp, Date loginDate);
+    public boolean updateUserAvatar(String userName, String avatar);
 
     /**
      * 重置用户密码
@@ -193,11 +181,11 @@ public interface ISysUserService
     /**
      * 重置用户密码
      * 
-     * @param userId 用户ID
+     * @param userName 用户名
      * @param password 密码
      * @return 结果
      */
-    public int resetUserPwd(Long userId, String password);
+    public int resetUserPwd(String userName, String password);
 
     /**
      * 通过用户ID删除用户
@@ -224,4 +212,13 @@ public interface ISysUserService
      * @return 结果
      */
     public String importUser(List<SysUser> userList, Boolean isUpdateSupport, String operName);
+
+    /**
+     * 更新用户模特照片
+     * 
+     * @param userId 用户ID
+     * @param modelImage 模特照片路径
+     * @return 结果
+     */
+    public boolean updateUserModelImage(Long userId, String modelImage);
 }

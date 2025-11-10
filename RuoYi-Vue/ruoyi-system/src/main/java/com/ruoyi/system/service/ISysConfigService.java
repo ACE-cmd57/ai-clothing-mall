@@ -85,5 +85,5 @@ public interface ISysConfigService
      * @param config 参数信息
      * @return 结果
      */
-    public boolean checkConfigKeyUnique(SysConfig config);
+    public String checkConfigKeyUnique(SysConfig config);
 }

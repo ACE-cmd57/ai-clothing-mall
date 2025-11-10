@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.ruoyi.mall.mapper.AppMallProductReviewMapper">
+<mapper namespace="com.ruoyi.appmall.mapper.AppMallProductReviewMapper">
     
-    <resultMap type="com.ruoyi.mall.domain.AppMallProductReview" id="AppMallProductReviewResult">
+    <resultMap type="com.ruoyi.appmall.domain.AppMallProductReview" id="AppMallProductReviewResult">
         <result property="reviewId"    column="review_id"    />
         <result property="spuId"    column="spu_id"    />
         <result property="userId"    column="user_id"    />
@@ -25,7 +25,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select review_id, spu_id, user_id, order_id, rating, content, image_list, review_time, status, create_by, create_time, update_by, update_time, remark from mall_product_review
     </sql>
 
-    <select id="selectAppMallProductReviewList" parameterType="com.ruoyi.mall.domain.AppMallProductReview" resultMap="AppMallProductReviewResult">
+    <select id="selectAppMallProductReviewList" parameterType="com.ruoyi.appmall.domain.AppMallProductReview" resultMap="AppMallProductReviewResult">
         <include refid="selectAppMallProductReviewVo"/>
         <where>  
             <if test="spuId != null "> and spu_id = #{spuId}</if>
@@ -48,7 +48,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         limit 1
     </select>
         
-    <insert id="insertAppMallProductReview" parameterType="com.ruoyi.mall.domain.AppMallProductReview" useGeneratedKeys="true" keyProperty="reviewId">
+    <insert id="insertAppMallProductReview" parameterType="com.ruoyi.appmall.domain.AppMallProductReview" useGeneratedKeys="true" keyProperty="reviewId">
         insert into mall_product_review
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="spuId != null">spu_id,</if>
@@ -82,7 +82,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
          </trim>
     </insert>
 
-    <update id="updateAppMallProductReview" parameterType="com.ruoyi.mall.domain.AppMallProductReview">
+    <update id="updateAppMallProductReview" parameterType="com.ruoyi.appmall.domain.AppMallProductReview">
         update mall_product_review
         <trim prefix="SET" suffixOverrides=",">
             <if test="spuId != null">spu_id = #{spuId},</if>

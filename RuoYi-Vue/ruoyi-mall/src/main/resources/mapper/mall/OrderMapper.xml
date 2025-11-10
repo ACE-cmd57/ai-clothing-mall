@@ -1,0 +1,328 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.OrderMapper">
+
+    <!-- 原始 Order 结果映射 -->
+    <resultMap type="Order" id="OrderResult">
+        <result property="orderId" column="order_id"/>
+        <result property="orderNumber" column="order_number"/>
+        <result property="userId" column="user_id"/>
+        <result property="totalCount" column="total_count"/>
+        <result property="totalAmount" column="total_amount"/>
+        <result property="orderTime" column="order_time"/>
+        <result property="sendTime" column="send_time"/>
+        <result property="deliverNumber" column="deliver_number"/>
+        <result property="addressId" column="address_id"/>
+        <result property="paymentMethod" column="payment_method"/>
+        <result property="paymentTime" column="payment_time"/>
+        <result property="status" column="status"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <!-- 扩展 resultMap：包含用户和地址信息 -->
+    <resultMap type="Order" id="OrderWithUserAndAddressResult">
+        <id property="orderId" column="order_id"/>
+        <result property="orderNumber" column="order_number"/>
+        <result property="userId" column="user_id"/>
+        <result property="totalCount" column="total_count"/>
+        <result property="totalAmount" column="total_amount"/>
+        <result property="orderTime" column="order_time"/>
+        <result property="sendTime" column="send_time"/>
+        <result property="deliverNumber" column="deliver_number"/>
+        <result property="addressId" column="address_id"/>
+        <result property="paymentMethod" column="payment_method"/>
+        <result property="paymentTime" column="payment_time"/>
+        <result property="status" column="status"/>
+        <result property="delFlag" column="del_flag"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+
+        <!-- 用户信息 -->
+        <result property="userName" column="user_name"/>
+        <result property="nickName" column="nick_name"/>
+
+        <!-- 地址信息 -->
+        <result property="receiverName" column="receiver_name"/>
+        <result property="receiverPhone" column="phone"/>
+        <result property="region" column="region"/>
+        <result property="detailAddress" column="detail_address"/>
+        <result property="addressLabel" column="address_label"/>
+    </resultMap>
+
+    <!-- 查询订单列表（仅主表） -->
+    <select id="selectMallOrderList" parameterType="Order" resultMap="OrderResult">
+        SELECT
+        <include refid="selectMallOrderVo"/>
+        FROM mall_order
+
+        <where>
+            <if test="orderNumber != null and orderNumber != ''"> and order_number like concat('%', #{orderNumber}, '%')</if>
+            <if test="userId != null"> and user_id = #{userId}</if>
+            <if test="beginOrderTime != null and beginOrderTime != '' and endOrderTime != null and endOrderTime != ''">
+                and order_time between #{beginOrderTime} and #{endOrderTime}
+            </if>
+            <if test="orderTime != null"> and order_time = #{orderTime}</if>
+            <if test="deliverNumber != null and deliverNumber != ''"> and deliver_number like concat('%', #{deliverNumber}, '%')</if>
+            <if test="status != null"> and status = #{status}</if>
+        </where>
+    </select>
+
+    <!-- 新增：SQL 片段 -->
+    <sql id="selectMallOrderVo">
+        order_id,
+        order_number,
+        user_id,
+        total_count,
+        total_amount,
+        order_time,
+        send_time,
+        deliver_number,
+        address_id,
+        payment_method,
+        payment_time,
+        status,
+        del_flag,
+        create_by,
+        create_time,
+        update_by,
+        update_time
+    </sql>
+
+    <!-- 多表连接查询：订单 + 用户 + 地址 -->
+    <select id="selectMallOrderListWithUserAndAddress" parameterType="Order" resultMap="OrderWithUserAndAddressResult">
+        SELECT
+        mo.order_id,
+        mo.order_number,
+        mo.user_id,
+        mo.total_count,
+        mo.total_amount,
+        mo.order_time,
+        mo.send_time,
+        mo.deliver_number,
+        mo.address_id,
+        mo.payment_method,
+        mo.payment_time,
+        mo.status,
+        mo.del_flag,
+        mo.create_by,
+        mo.create_time,
+        mo.update_by,
+        mo.update_time,
+
+        -- 用户信息
+        su.user_name,
+        su.nick_name,
+
+        -- 地址信息
+        ma.receiver_name,
+        ma.phone,
+        ma.region,
+        ma.detail_address,
+        ma.address_label
+
+        FROM mall_order mo
+        LEFT JOIN sys_user su ON mo.user_id = su.user_id
+        LEFT JOIN mall_address ma ON mo.address_id = ma.address_id  <!-- 修正点：ma.id → ma.address_id -->
+
+        <where>
+            <if test="orderNumber != null and orderNumber != ''"> and mo.order_number like concat('%', #{orderNumber}, '%')</if>
+            <if test="userId != null"> and mo.user_id = #{userId}</if>
+            <if test="params.beginTotalAmount != null and params.beginTotalAmount != '' and params.endTotalAmount != null and params.endTotalAmount != ''">
+                and mo.total_amount between #{params.beginTotalAmount} and #{params.endTotalAmount}
+            </if>
+            <if test="beginOrderTime != null and beginOrderTime != '' and endOrderTime != null and endOrderTime != ''">
+                and mo.order_time between #{beginOrderTime} and #{endOrderTime}
+            </if>
+            <if test="deliverNumber != null and deliverNumber != ''"> and mo.deliver_number like concat('%', #{deliverNumber}, '%')</if>
+            <if test="status != null"> and mo.status = #{status}</if>
+            <if test="nickName != null"> and su.nick_name = #{nickName}</if>
+        </where>
+    </select>
+
+    <!-- 根据 orderId 查询单个订单（可扩展） -->
+    <select id="selectMallOrderByOrderId" parameterType="Long" resultMap="OrderWithUserAndAddressResult">
+        SELECT
+        mo.order_id,
+        mo.order_number,
+        mo.user_id,
+        mo.total_count,
+        mo.total_amount,
+        mo.order_time,
+        mo.send_time,
+        mo.deliver_number,
+        mo.address_id,
+        mo.payment_method,
+        mo.payment_time,
+        mo.status,
+        mo.del_flag,
+        mo.create_by,
+        mo.create_time,
+        mo.update_by,
+        mo.update_time,
+
+        su.user_name,
+        su.nick_name,
+
+        ma.receiver_name,
+        ma.phone,
+        ma.region,
+        ma.detail_address,
+        ma.address_label
+
+        FROM mall_order mo
+        LEFT JOIN sys_user su ON mo.user_id = su.user_id
+        LEFT JOIN mall_address ma ON mo.address_id = ma.address_id  <!-- 修正点 -->
+        WHERE mo.order_id = #{orderId}
+    </select>
+
+    <!-- 销售统计 -->
+    <select id="selectSalesStats" resultType="com.ruoyi.mall.domain.SalesStats">
+        <![CDATA[
+    SELECT
+        CASE
+            WHEN #{type} = 'day' THEN DATE(o.order_time)
+            WHEN #{type} = 'month' THEN DATE_FORMAT(o.order_time, '%Y-%m')
+            WHEN #{type} = 'year' THEN YEAR(o.order_time)
+        END AS statsDate,
+
+        COUNT(*) AS orderCount,
+
+        SUM(o.total_amount) AS totalSalesAmount,
+
+        SUM(od.count) AS skuTotalQuantity,
+
+        ROUND(
+            SUM(o.total_amount) / NULLIF(COUNT(*), 0),
+            2
+        ) AS avgOrderAmount,
+
+        ROUND(
+            SUM(od.count) / NULLIF(COUNT(*), 0),
+            2
+        ) AS avgSkuPerOrder
+
+    FROM mall_order o
+    LEFT JOIN mall_order_detail od ON o.order_id = od.order_id
+    WHERE o.status = 1
+      AND o.del_flag = '0'
+      AND o.order_time >= #{startDate}
+      AND o.order_time <= #{endDate}
+    GROUP BY statsDate
+    ORDER BY statsDate
+]]>
+    </select>
+
+    <!-- 按周期统计订单状态数量 -->
+    <select id="selectOrderStatusCountByPeriod" resultType="com.ruoyi.mall.domain.OrderStatusCount">
+        SELECT
+        status,
+        COUNT(*) AS count
+        FROM mall_order
+        WHERE del_flag = '0'
+        <choose>
+            <when test="type == 'day'">
+                AND DATE(order_time) = DATE(#{date})
+            </when>
+            <when test="type == 'month'">
+                AND DATE_FORMAT(order_time, '%Y-%m') = #{date}
+            </when>
+            <when test="type == 'year'">
+                AND YEAR(order_time) = CAST(#{date} AS UNSIGNED)
+            </when>
+            <otherwise>
+                AND DATE(order_time) = DATE(#{date})
+            </otherwise>
+        </choose>
+        GROUP BY status
+        ORDER BY status
+    </select>
+
+    <!-- 插入订单 -->
+    <insert id="insertMallOrder" parameterType="Order">
+        insert into mall_order
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="orderId != null">order_id,</if>
+            <if test="orderNumber != null">order_number,</if>
+            <if test="userId != null">user_id,</if>
+            <if test="totalCount != null">total_count,</if>
+            <if test="totalAmount != null">total_amount,</if>
+            <if test="orderTime != null">order_time,</if>
+            <if test="sendTime != null">send_time,</if>
+            <if test="deliverNumber != null">deliver_number,</if>
+            <if test="addressId != null">address_id,</if>
+            <if test="paymentMethod != null and paymentMethod != ''">payment_method,</if>
+            <if test="paymentTime != null">payment_time,</if>
+            <if test="status != null">status,</if>
+            <if test="delFlag != null">del_flag,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="orderId != null">#{orderId},</if>
+            <if test="orderNumber != null">#{orderNumber},</if>
+            <if test="userId != null">#{userId},</if>
+            <if test="totalCount != null">#{totalCount},</if>
+            <if test="totalAmount != null">#{totalAmount},</if>
+            <if test="orderTime != null">#{orderTime},</if>
+            <if test="sendTime != null">#{sendTime},</if>
+            <if test="deliverNumber != null">#{deliverNumber},</if>
+            <if test="addressId != null">#{addressId},</if>
+            <if test="paymentMethod != null and paymentMethod != ''">#{paymentMethod},</if>
+            <if test="paymentTime != null">#{paymentTime},</if>
+            <if test="status != null">#{status},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <!-- 更新订单 -->
+    <update id="updateMallOrder" parameterType="Order">
+        update mall_order
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="orderNumber != null">order_number = #{orderNumber},</if>
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="totalCount != null">total_count = #{totalCount},</if>
+            <if test="totalAmount != null">total_amount = #{totalAmount},</if>
+            <if test="orderTime != null">order_time = #{orderTime},</if>
+            <if test="sendTime != null">send_time = #{sendTime},</if>
+            <if test="deliverNumber != null">deliver_number = #{deliverNumber},</if>
+            <if test="addressId != null">address_id = #{addressId},</if>
+            <if test="paymentMethod != null and paymentMethod != ''">payment_method = #{paymentMethod},</if>
+            <if test="paymentTime != null">payment_time = #{paymentTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="delFlag != null">del_flag = #{delFlag},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where order_id = #{orderId}
+    </update>
+
+    <!-- 删除单个订单 -->
+    <delete id="deleteMallOrderByOrderId" parameterType="Long">
+        delete from mall_order where order_id = #{orderId}
+    </delete>
+
+    <!-- 批量删除订单 -->
+    <delete id="deleteMallOrderByOrderIds" parameterType="String">
+        delete from mall_order where order_id in
+        <foreach item="orderId" collection="array" open="(" separator="," close=")">
+            #{orderId}
+        </foreach>
+    </delete>
+
+</mapper>

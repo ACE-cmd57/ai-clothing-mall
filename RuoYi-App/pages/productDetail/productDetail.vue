@@ -67,7 +67,7 @@
 			<view class="info-item" @click="handleDeliveryClick">
 				<view class="info-left">
 					<text class="info-icon">🚚</text>
-					<view class="info-content">
+					<view class="info-content">  
 						<view class="delivery-main">
 							<text class="delivery-tag">{{ getDeliveryTag() }}</text>
 							<text class="delivery-text">
@@ -511,6 +511,42 @@
 			this.initAITryOnModelList()
 		},
 		onShow() {
+			// 检查是否是从登录页返回的
+			const pages = getCurrentPages()
+			if (pages.length > 0) {
+				const currentPage = pages[pages.length - 1]
+				const prevPage = pages.length > 1 ? pages[pages.length - 2] : null
+				
+				// 如果上一页是登录页，说明是从登录页返回的
+				if (prevPage && prevPage.route === 'pages/login') {
+					// 获取保存的来源页面
+					const fromPage = uni.getStorageSync('productDetailFromPage')
+					if (fromPage && fromPage !== '/pages/productDetail/productDetail') {
+						// 清除保存的来源页面
+						uni.removeStorageSync('productDetailFromPage')
+						// 返回到来源页面
+						setTimeout(() => {
+							if (fromPage === '/pages/index' || fromPage === '/pages/cart/cart' || fromPage === '/pages/mine/index' || fromPage === '/pages/category/index') {
+								uni.switchTab({
+									url: fromPage
+								})
+							} else {
+								uni.navigateBack({
+									delta: 1,
+									fail: () => {
+										// 如果返回失败，跳转到来源页面
+										uni.reLaunch({
+											url: fromPage
+										})
+									}
+								})
+							}
+						}, 100)
+						return
+					}
+				}
+			}
+			
 			// 页面显示时也检查登录状态（处理从登录页返回或其他情况）
 			if (!this.checkLogin()) {
 				return
@@ -543,6 +579,21 @@
 						const currentRoute = '/' + currentPage.route
 						const currentOptions = currentPage.options || {}
 						
+						// 获取来源页面（上一页）
+						let fromPage = '/pages/index' // 默认返回首页
+						if (pages.length > 1) {
+							const prevPage = pages[pages.length - 2]
+							fromPage = '/' + prevPage.route
+							// 如果是tabBar页面，需要特殊处理
+							if (prevPage.route === 'pages/index' || prevPage.route === 'pages/cart/cart' || 
+								prevPage.route === 'pages/mine/index' || prevPage.route === 'pages/category/index') {
+								fromPage = '/' + prevPage.route
+							}
+						}
+						
+						// 保存来源页面，用于返回时使用
+						uni.setStorageSync('productDetailFromPage', fromPage)
+						
 						// 保存商品ID，登录后可以重新加载
 						if (currentOptions.id) {
 							uni.setStorageSync('pendingProductDetail', {
@@ -554,8 +605,8 @@
 						// 设置登录授权标志
 						setAllowLoginAccess(true)
 						
-						// 跳转到登录页面
-						uni.reLaunch({
+						// 使用 navigateTo 而不是 reLaunch，保留页面栈
+						uni.navigateTo({
 							url: '/pages/login'
 						})
 					}, 1500)
@@ -577,6 +628,53 @@
 				const pages = getCurrentPages();
 				
 				try {
+					// 检查上一页是否是登录页
+					if (pages.length > 1) {
+						const prevPage = pages[pages.length - 2]
+						// 如果上一页是登录页，返回到保存的来源页面
+						if (prevPage && prevPage.route === 'pages/login') {
+							const fromPage = uni.getStorageSync('productDetailFromPage') || '/pages/index'
+							uni.removeStorageSync('productDetailFromPage')
+							this.isNavigating = false;
+							
+							// 返回到来源页面
+							if (fromPage === '/pages/index' || fromPage === '/pages/cart/cart' || 
+								fromPage === '/pages/mine/index' || fromPage === '/pages/category/index') {
+								uni.switchTab({
+									url: fromPage,
+									complete: () => {
+										setTimeout(() => {
+											this.isNavigating = false;
+										}, 500);
+									}
+								});
+							} else {
+								// 先返回登录页，再返回到来源页面
+								uni.navigateBack({
+									delta: 1,
+									success: () => {
+										// 登录页会自动处理返回逻辑
+										setTimeout(() => {
+											this.isNavigating = false;
+										}, 500);
+									},
+									fail: () => {
+										// 如果返回失败，直接跳转到来源页面
+										uni.reLaunch({
+											url: fromPage,
+											complete: () => {
+												setTimeout(() => {
+													this.isNavigating = false;
+												}, 500);
+											}
+										});
+									}
+								});
+							}
+							return;
+						}
+					}
+					
 					// 如果页面栈中有上一页，则返回
 					if (pages.length > 1) {
 						uni.navigateBack({
@@ -605,16 +703,49 @@
 							}
 						});
 					} else {
-						// 没有上一页，直接跳转到首页
-						this.isNavigating = false;
-						uni.switchTab({
-							url: '/pages/index',
-							fail: () => {
+						// 没有上一页，检查是否有保存的来源页面
+						const fromPage = uni.getStorageSync('productDetailFromPage')
+						if (fromPage) {
+							uni.removeStorageSync('productDetailFromPage')
+							this.isNavigating = false;
+							
+							if (fromPage === '/pages/index' || fromPage === '/pages/cart/cart' || 
+								fromPage === '/pages/mine/index' || fromPage === '/pages/category/index') {
+								uni.switchTab({
+									url: fromPage,
+									complete: () => {
+										setTimeout(() => {
+											this.isNavigating = false;
+										}, 500);
+									}
+								});
+							} else {
 								uni.reLaunch({
-									url: '/pages/index'
+									url: fromPage,
+									complete: () => {
+										setTimeout(() => {
+											this.isNavigating = false;
+										}, 500);
+									}
 								});
 							}
-						});
+						} else {
+							// 没有上一页，直接跳转到首页
+							this.isNavigating = false;
+							uni.switchTab({
+								url: '/pages/index',
+								fail: () => {
+									uni.reLaunch({
+										url: '/pages/index'
+									});
+								},
+								complete: () => {
+									setTimeout(() => {
+										this.isNavigating = false;
+									}, 500);
+								}
+							});
+						}
 					}
 				} catch (error) {
 					// 出错时重置状态并跳转到首页
@@ -625,6 +756,11 @@
 							uni.reLaunch({
 								url: '/pages/index'
 							});
+						},
+						complete: () => {
+							setTimeout(() => {
+								this.isNavigating = false;
+							}, 500);
 						}
 					});
 				}

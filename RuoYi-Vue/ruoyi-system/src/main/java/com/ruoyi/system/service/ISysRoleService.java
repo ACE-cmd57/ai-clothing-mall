@@ -65,7 +65,7 @@ public interface ISysRoleService
      * @param role 角色信息
      * @return 结果
      */
-    public boolean checkRoleNameUnique(SysRole role);
+    public String checkRoleNameUnique(SysRole role);
 
     /**
      * 校验角色权限是否唯一
@@ -73,7 +73,7 @@ public interface ISysRoleService
      * @param role 角色信息
      * @return 结果
      */
-    public boolean checkRoleKeyUnique(SysRole role);
+    public String checkRoleKeyUnique(SysRole role);
 
     /**
      * 校验角色是否允许操作
@@ -85,9 +85,16 @@ public interface ISysRoleService
     /**
      * 校验角色是否有数据权限
      * 
-     * @param roleIds 角色id
+     * @param roleId 角色id
      */
-    public void checkRoleDataScope(Long... roleIds);
+    public void checkRoleDataScope(Long roleId);
+
+    /**
+     * 校验角色是否有数据权限（批量）
+     * 
+     * @param roleIds 角色id数组
+     */
+    public void checkRoleDataScope(Long[] roleIds);
 
     /**
      * 通过角色ID查询角色使用数量

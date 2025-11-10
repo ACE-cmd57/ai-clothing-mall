@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 查询商品SKU列表
 export function listSku(query) {
   return request({
-    url: '/mall/sku/list',
+    url: '/app/mall/sku/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listSku(query) {
 // 查询商品SKU详细
 export function getSku(skuId) {
   return request({
-    url: '/mall/sku/' + skuId,
+    url: '/app/mall/sku/' + skuId,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getSku(skuId) {
 // 新增商品SKU
 export function addSku(data) {
   return request({
-    url: '/mall/sku',
+    url: '/app/mall/sku',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addSku(data) {
 // 修改商品SKU
 export function updateSku(data) {
   return request({
-    url: '/mall/sku',
+    url: '/app/mall/sku',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updateSku(data) {
 // 删除商品SKU
 export function delSku(skuId) {
   return request({
-    url: '/mall/sku/' + skuId,
+    url: '/app/mall/sku/' + skuId,
     method: 'delete'
   })
 }

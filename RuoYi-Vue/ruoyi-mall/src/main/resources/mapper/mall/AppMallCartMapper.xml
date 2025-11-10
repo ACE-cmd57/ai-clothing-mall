@@ -2,7 +2,7 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.ruoyi.mall.mapper.AppMallCartMapper">
+<mapper namespace="com.ruoyi.appmall.mapper.AppMallCartMapper">
     
     <resultMap type="AppMallCart" id="AppMallCartResult">
         <result property="cartId"    column="cart_id"    />

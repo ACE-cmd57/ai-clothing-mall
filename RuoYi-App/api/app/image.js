@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 查询商品图片列表
 export function listImage(query) {
   return request({
-    url: '/mall/image/list',
+    url: '/app/mall/image/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listImage(query) {
 // 查询商品图片详细
 export function getImage(imageId) {
   return request({
-    url: '/mall/image/' + imageId,
+    url: '/app/mall/image/' + imageId,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getImage(imageId) {
 // 新增商品图片
 export function addImage(data) {
   return request({
-    url: '/mall/image',
+    url: '/app/mall/image',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addImage(data) {
 // 修改商品图片
 export function updateImage(data) {
   return request({
-    url: '/mall/image',
+    url: '/app/mall/image',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updateImage(data) {
 // 删除商品图片
 export function delImage(imageId) {
   return request({
-    url: '/mall/image/' + imageId,
+    url: '/app/mall/image/' + imageId,
     method: 'delete'
   })
 }

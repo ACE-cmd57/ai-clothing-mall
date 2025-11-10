@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.OrderDetailMapper">
+
+    <resultMap type="OrderDetail" id="OrderDetailResult">
+        <result property="detailId"    column="detail_id"    />
+        <result property="orderId"    column="order_id"    />
+        <result property="productId"    column="product_id"    />
+        <result property="skuId"    column="sku_id"    />
+        <result property="price"    column="price"    />
+        <result property="count"    column="count"    />
+        <result property="amount"    column="amount"    />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"    column="update_time"    />
+
+        <!-- 来自 product 表 -->
+        <result property="productName"   column="product_name" />
+        <result property="neturl"         column="neturl" />
+        <result property="description"   column="description" />
+
+        <!-- 来自 sku 表 -->
+        <result property="color"         column="color" />
+        <result property="size"         column="size" />
+        <result property="salePrice"    column="sale_price" />
+
+    </resultMap>
+
+    <sql id="selectMallOrderDetailVo">
+        select detail_id, order_id, product_id, sku_id, price, count, amount, create_by, create_time, update_by, update_time from mall_order_detail
+    </sql>
+    <!-- 修改查询 SQL，三表 JOIN -->
+    <select id="selectMallOrderDetailList" parameterType="OrderDetail" resultMap="OrderDetailResult">
+        SELECT
+        d.detail_id,
+        d.order_id,
+        d.product_id,
+        d.sku_id,
+        d.price,
+        d.count,
+        d.amount,
+        d.create_time,
+
+        p.product_name,
+        p.neturl,
+        p.description,
+
+        s.color,
+        s.size,
+        s.sale_price
+        FROM mall_order_detail d
+        LEFT JOIN mall_product p ON d.product_id = p.product_id
+        LEFT JOIN mall_product_sku s ON d.sku_id = s.sku_id
+        <where>
+            <if test="orderId != null "> and order_id = #{orderId}</if>
+            <if test="productId != null "> and product_id = #{productId}</if>
+            <if test="skuId != null "> and sku_id = #{skuId}</if>
+            <if test="price != null "> and price = #{price}</if>
+            <if test="count != null "> and count = #{count}</if>
+            <if test="amount != null "> and amount = #{amount}</if>
+        </where>
+    </select>
+
+    <select id="selectMallOrderDetailByDetailId" parameterType="Long" resultMap="OrderDetailResult">
+        <include refid="selectMallOrderDetailVo"/>
+        where detail_id = #{detailId}
+    </select>
+
+    <insert id="insertMallOrderDetail" parameterType="OrderDetail">
+        insert into mall_order_detail
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="detailId != null">detail_id,</if>
+            <if test="orderId != null">order_id,</if>
+            <if test="productId != null">product_id,</if>
+            <if test="skuId != null">sku_id,</if>
+            <if test="price != null">price,</if>
+            <if test="count != null">count,</if>
+            <if test="amount != null">amount,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="detailId != null">#{detailId},</if>
+            <if test="orderId != null">#{orderId},</if>
+            <if test="productId != null">#{productId},</if>
+            <if test="skuId != null">#{skuId},</if>
+            <if test="price != null">#{price},</if>
+            <if test="count != null">#{count},</if>
+            <if test="amount != null">#{amount},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateMallOrderDetail" parameterType="OrderDetail">
+        update mall_order_detail
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="productId != null">product_id = #{productId},</if>
+            <if test="skuId != null">sku_id = #{skuId},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="count != null">count = #{count},</if>
+            <if test="amount != null">amount = #{amount},</if>
+            <if test="createBy != null">create_by = #{createBy},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where detail_id = #{detailId}
+    </update>
+
+    <delete id="deleteMallOrderDetailByDetailId" parameterType="Long">
+        delete from mall_order_detail where detail_id = #{detailId}
+    </delete>
+
+    <delete id="deleteMallOrderDetailByDetailIds" parameterType="String">
+        delete from mall_order_detail where detail_id in
+        <foreach item="detailId" collection="array" open="(" separator="," close=")">
+            #{detailId}
+        </foreach>
+    </delete>
+</mapper>

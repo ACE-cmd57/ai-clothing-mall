@@ -1,9 +1,9 @@
 <template>
   <div class="app-container">
-    <el-row :gutter="10">
+    <el-row>
       <el-col :span="24" class="card-box">
         <el-card>
-          <div slot="header"><span><i class="el-icon-monitor"></i> 基本信息</span></div>
+          <div slot="header"><span>基本信息</span></div>
           <div class="el-table el-table--enable-row-hover el-table--medium">
             <table cellspacing="0" style="width: 100%">
               <tbody>
@@ -45,7 +45,7 @@
 
       <el-col :span="12" class="card-box">
         <el-card>
-          <div slot="header"><span><i class="el-icon-pie-chart"></i> 命令统计</span></div>
+          <div slot="header"><span>命令统计</span></div>
           <div class="el-table el-table--enable-row-hover el-table--medium">
             <div ref="commandstats" style="height: 420px" />
           </div>
@@ -54,7 +54,9 @@
 
       <el-col :span="12" class="card-box">
         <el-card>
-          <div slot="header"><span><i class="el-icon-odometer"></i> 内存信息</span></div>
+          <div slot="header">
+            <span>内存信息</span>
+          </div>
           <div class="el-table el-table--enable-row-hover el-table--medium">
             <div ref="usedmemory" style="height: 420px" />
           </div>
@@ -65,8 +67,8 @@
 </template>
 
 <script>
-import { getCache } from "@/api/monitor/cache"
-import * as echarts from "echarts"
+import { getCache } from "@/api/monitor/cache";
+import echarts from "echarts";
 
 export default {
   name: "Cache",
@@ -81,17 +83,17 @@ export default {
     }
   },
   created() {
-    this.getList()
-    this.openLoading()
+    this.getList();
+    this.openLoading();
   },
   methods: {
     /** 查缓存询信息 */
     getList() {
       getCache().then((response) => {
-        this.cache = response.data
-        this.$modal.closeLoading()
+        this.cache = response.data;
+        this.$modal.closeLoading();
 
-        this.commandstats = echarts.init(this.$refs.commandstats, "macarons")
+        this.commandstats = echarts.init(this.$refs.commandstats, "macarons");
         this.commandstats.setOption({
           tooltip: {
             trigger: "item",
@@ -109,8 +111,8 @@ export default {
               animationDuration: 1000,
             }
           ]
-        })
-        this.usedmemory = echarts.init(this.$refs.usedmemory, "macarons")
+        });
+        this.usedmemory = echarts.init(this.$refs.usedmemory, "macarons");
         this.usedmemory.setOption({
           tooltip: {
             formatter: "{b} <br/>{a} : " + this.cache.info.used_memory_human,
@@ -132,17 +134,13 @@ export default {
               ]
             }
           ]
-        })
-        window.addEventListener("resize", () => {
-          this.commandstats.resize()
-          this.usedmemory.resize()
-        })
-      })
+        });
+      });
     },
     // 打开加载层
     openLoading() {
-      this.$modal.loading("正在加载缓存监控数据，请稍候！")
+      this.$modal.loading("正在加载缓存监控数据，请稍候！");
     }
   }
-}
+};
 </script>

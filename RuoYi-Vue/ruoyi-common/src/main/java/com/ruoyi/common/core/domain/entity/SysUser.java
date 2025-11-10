@@ -27,7 +27,7 @@ public class SysUser extends BaseEntity
     private static final long serialVersionUID = 1L;
 
     /** 用户ID */
-    @Excel(name = "用户序号", type = Type.EXPORT, cellType = ColumnType.NUMERIC, prompt = "用户编号")
+    @Excel(name = "用户序号", cellType = ColumnType.NUMERIC, prompt = "用户编号")
     private Long userId;
 
     /** 部门ID */
@@ -47,7 +47,7 @@ public class SysUser extends BaseEntity
     private String email;
 
     /** 手机号码 */
-    @Excel(name = "手机号码", cellType = ColumnType.TEXT)
+    @Excel(name = "手机号码")
     private String phonenumber;
 
     /** 用户性别 */
@@ -57,14 +57,11 @@ public class SysUser extends BaseEntity
     /** 用户头像 */
     private String avatar;
 
-    /** 模特照片 */
-    private String modelImage;
-
     /** 密码 */
     private String password;
 
-    /** 账号状态（0正常 1停用） */
-    @Excel(name = "账号状态", readConverterExp = "0=正常,1=停用")
+    /** 帐号状态（0正常 1停用） */
+    @Excel(name = "帐号状态", readConverterExp = "0=正常,1=停用")
     private String status;
 
     /** 删除标志（0代表存在 2代表删除） */
@@ -80,6 +77,9 @@ public class SysUser extends BaseEntity
 
     /** 密码最后更新时间 */
     private Date pwdUpdateDate;
+
+    /** 模特照片 */
+    private String modelImage;
 
     /** 部门对象 */
     @Excels({
@@ -208,16 +208,6 @@ public class SysUser extends BaseEntity
         this.avatar = avatar;
     }
 
-    public String getModelImage()
-    {
-        return modelImage;
-    }
-
-    public void setModelImage(String modelImage)
-    {
-        this.modelImage = modelImage;
-    }
-
     public String getPassword()
     {
         return password;
@@ -276,6 +266,16 @@ public class SysUser extends BaseEntity
     public void setPwdUpdateDate(Date pwdUpdateDate)
     {
         this.pwdUpdateDate = pwdUpdateDate;
+    }
+
+    public String getModelImage()
+    {
+        return modelImage;
+    }
+
+    public void setModelImage(String modelImage)
+    {
+        this.modelImage = modelImage;
     }
 
     public SysDept getDept()
@@ -344,7 +344,6 @@ public class SysUser extends BaseEntity
             .append("delFlag", getDelFlag())
             .append("loginIp", getLoginIp())
             .append("loginDate", getLoginDate())
-            .append("pwdUpdateDate", getPwdUpdateDate())
             .append("createBy", getCreateBy())
             .append("createTime", getCreateTime())
             .append("updateBy", getUpdateBy())

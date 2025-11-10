@@ -2,7 +2,7 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.ruoyi.mall.mapper.AppMallOrderMapper">
+<mapper namespace="com.ruoyi.appmall.mapper.AppMallOrderMapper">
     
     <resultMap type="AppMallOrder" id="OrderResult">
         <result property="orderId"    column="order_id"    />
@@ -24,7 +24,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="updateTime"    column="update_time"    />
     </resultMap>
     
-    <resultMap type="com.ruoyi.mall.domain.vo.AppMallOrderVO" id="OrderVOResult">
+    <resultMap type="com.ruoyi.appmall.domain.vo.AppMallOrderVO" id="OrderVOResult">
         <id property="orderId"    column="order_id"    />
         <result property="orderNumber"    column="order_number"    />
         <result property="userId"    column="user_id"    />
@@ -45,7 +45,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                     select="selectOrderDetailList" />
     </resultMap>
     
-    <resultMap type="com.ruoyi.mall.domain.vo.AppMallOrderDetailVO" id="OrderDetailVOResult">
+    <resultMap type="com.ruoyi.appmall.domain.vo.AppMallOrderDetailVO" id="OrderDetailVOResult">
         <id property="orderId"    column="order_id"    />
         <result property="orderNumber"    column="order_number"    />
         <result property="userId"    column="user_id"    />
@@ -87,7 +87,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         order by order_time desc
     </select>
     
-    <select id="selectOrderDetailList" parameterType="Long" resultType="com.ruoyi.mall.domain.AppMallOrderDetail">
+    <select id="selectOrderDetailList" parameterType="Long" resultType="com.ruoyi.appmall.domain.AppMallOrderDetail">
         SELECT 
             od.detail_id as detailId,
             od.order_id as orderId,

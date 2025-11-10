@@ -135,13 +135,27 @@ export const dynamicRoutes = [
     ]
   },
   {
+    path: '/system/notice-detail',
+    component: Layout,
+    hidden: true,
+    permissions: ['system:notice:list'],
+    children: [
+      {
+        path: 'index/:noticeId(\\d+)',
+        component: () => import('@/views/system/notice/detail'),
+        name: 'Data',
+        meta: { title: '字典数据', activeMenu: '/system/notice' }
+      }
+    ]
+  },
+  {
     path: '/monitor/job-log',
     component: Layout,
     hidden: true,
     permissions: ['monitor:job:list'],
     children: [
       {
-        path: 'index/:jobId(\\d+)',
+        path: 'index',
         component: () => import('@/views/monitor/job/log'),
         name: 'JobLog',
         meta: { title: '调度日志', activeMenu: '/monitor/job' }
@@ -165,15 +179,9 @@ export const dynamicRoutes = [
 ]
 
 // 防止连续点击多次路由报错
-let routerPush = Router.prototype.push
-let routerReplace = Router.prototype.replace
-// push
+let routerPush = Router.prototype.push;
 Router.prototype.push = function push(location) {
   return routerPush.call(this, location).catch(err => err)
-}
-// replace
-Router.prototype.replace = function push(location) {
-  return routerReplace.call(this, location).catch(err => err)
 }
 
 export default new Router({

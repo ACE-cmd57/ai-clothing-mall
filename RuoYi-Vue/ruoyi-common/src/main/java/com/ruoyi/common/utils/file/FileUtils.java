@@ -9,13 +9,15 @@ import java.io.OutputStream;
 import java.io.UnsupportedEncodingException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.ArrayUtils;
+
 import com.ruoyi.common.config.RuoYiConfig;
-import com.ruoyi.common.constant.Constants;
 import com.ruoyi.common.utils.DateUtils;
 import com.ruoyi.common.utils.StringUtils;
 import com.ruoyi.common.utils.uuid.IdUtils;
@@ -105,17 +107,6 @@ public class FileUtils
     }
 
     /**
-     * 移除路径中的请求前缀片段
-     * 
-     * @param filePath 文件路径
-     * @return 移除后的文件路径
-     */
-    public static String stripPrefix(String filePath)
-    {
-        return StringUtils.substringAfter(filePath, Constants.RESOURCE_PREFIX);
-    }
-
-    /**
      * 删除文件
      * 
      * @param filePath 文件
@@ -128,7 +119,8 @@ public class FileUtils
         // 路径为文件且不为空则进行删除
         if (file.isFile() && file.exists())
         {
-            flag = file.delete();
+            file.delete();
+            flag = true;
         }
         return flag;
     }
@@ -300,4 +292,24 @@ public class FileUtils
         String baseName = FilenameUtils.getBaseName(fileName);
         return baseName;
     }
+
+    /**
+     * 去除路径前缀 /profile/upload/2022/04/16/ruoyi.png -- /upload/2022/04/16/ruoyi.png
+     * 
+     * @param path 路径名称
+     * @return 去除前缀后的路径
+     */
+    public static String stripPrefix(String path)
+    {
+        if (path == null)
+        {
+            return null;
+        }
+        if (path.startsWith("/profile"))
+        {
+            return path.substring("/profile".length());
+        }
+        return path;
+    }
+
 }

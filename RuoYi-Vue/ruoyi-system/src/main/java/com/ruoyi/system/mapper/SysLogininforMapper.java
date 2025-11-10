@@ -1,6 +1,9 @@
 package com.ruoyi.system.mapper;
 
 import java.util.List;
+import java.util.Map;
+
+import com.ruoyi.system.domain.UserBehaviorStats;
 import com.ruoyi.system.domain.SysLogininfor;
 
 /**
@@ -10,13 +13,13 @@ import com.ruoyi.system.domain.SysLogininfor;
  */
 public interface SysLogininforMapper
 {
-    /**
+    /**UserBehaviorStats
      * 新增系统登录日志
      * 
      * @param logininfor 访问日志对象
      */
     public void insertLogininfor(SysLogininfor logininfor);
-
+    List<UserBehaviorStats> selectUserBehaviorStats(Map<String, Object> params);
     /**
      * 查询系统登录日志集合
      * 

@@ -126,16 +126,7 @@ public class MyBatisConfig
         sessionFactory.setDataSource(dataSource);
         sessionFactory.setTypeAliasesPackage(typeAliasesPackage);
         sessionFactory.setMapperLocations(resolveMapperLocations(StringUtils.split(mapperLocations, ",")));
-        // 如果配置文件存在，则加载；如果不存在，则跳过（使用默认配置）
-        if (StringUtils.isNotEmpty(configLocation))
-        {
-            DefaultResourceLoader resourceLoader = new DefaultResourceLoader();
-            Resource configResource = resourceLoader.getResource(configLocation);
-            if (configResource.exists())
-            {
-                sessionFactory.setConfigLocation(configResource);
-            }
-        }
+        sessionFactory.setConfigLocation(new DefaultResourceLoader().getResource(configLocation));
         return sessionFactory.getObject();
     }
 }

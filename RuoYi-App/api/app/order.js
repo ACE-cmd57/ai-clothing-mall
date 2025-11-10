@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 获取当前用户订单列表（移动端）
 export function getOrderList(params) {
   return request({
-    url: '/mall/order/app/myOrders',
+    url: '/app/mall/order/app/myOrders',
     method: 'get',
     params: params
   })
@@ -12,7 +12,7 @@ export function getOrderList(params) {
 // 获取订单详情（移动端）
 export function getOrderDetail(orderId) {
   return request({
-    url: `/mall/order/app/detail/${orderId}`,
+    url: `/app/mall/order/app/detail/${orderId}`,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getOrderDetail(orderId) {
 // 取消订单
 export function cancelOrder(orderId) {
   return request({
-    url: `/mall/order/cancel/${orderId}`,
+    url: `/app/mall/order/cancel/${orderId}`,
     method: 'put'
   })
 }
@@ -28,7 +28,7 @@ export function cancelOrder(orderId) {
 // 确认收货
 export function confirmReceipt(orderId) {
   return request({
-    url: `/mall/order/confirm/${orderId}`,
+    url: `/app/mall/order/confirm/${orderId}`,
     method: 'put'
   })
 }
@@ -36,7 +36,7 @@ export function confirmReceipt(orderId) {
 // 删除订单
 export function deleteOrder(orderId) {
   return request({
-    url: `/mall/order/${orderId}`,
+    url: `/app/mall/order/${orderId}`,
     method: 'delete'
   })
 }
@@ -44,7 +44,7 @@ export function deleteOrder(orderId) {
 // 创建订单
 export function createOrder(data) {
   return request({
-    url: '/mall/order',
+    url: '/app/mall/order',
     method: 'post',
     data: data
   })
@@ -53,7 +53,7 @@ export function createOrder(data) {
 // 支付订单
 export function payOrder(orderId, paymentMethod) {
   return request({
-    url: `/mall/order/pay/${orderId}`,
+    url: `/app/mall/order/pay/${orderId}`,
     method: 'post',
     data: {
       paymentMethod: paymentMethod
@@ -64,7 +64,7 @@ export function payOrder(orderId, paymentMethod) {
 // 获取物流信息
 export function getLogistics(orderId) {
   return request({
-    url: `/mall/order/logistics/${orderId}`,
+    url: `/app/mall/order/logistics/${orderId}`,
     method: 'get'
   })
 }
@@ -72,7 +72,7 @@ export function getLogistics(orderId) {
 // 评价订单
 export function reviewOrder(orderId, data) {
   return request({
-    url: `/mall/order/review/${orderId}`,
+    url: `/app/mall/order/review/${orderId}`,
     method: 'post',
     data: data
   })
@@ -81,7 +81,7 @@ export function reviewOrder(orderId, data) {
 // 更新订单地址
 export function updateOrderAddress(orderId, data) {
   return request({
-    url: `/mall/order/updateAddress/${orderId}`,
+    url: `/app/mall/order/updateAddress/${orderId}`,
     method: 'put',
     data: data
   })

@@ -2,9 +2,9 @@
 <!DOCTYPE mapper
 PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.ruoyi.mall.mapper.AppMallAddressMapper">
+<mapper namespace="com.ruoyi.appmall.mapper.AppMallAddressMapper">
     
-    <resultMap type="com.ruoyi.mall.domain.AppMallAddress" id="AppMallAddressResult">
+    <resultMap type="com.ruoyi.appmall.domain.AppMallAddress" id="AppMallAddressResult">
         <result property="adressId"       column="adress_id"       />
         <result property="userId"         column="user_id"         />
         <result property="receiverName"   column="receiver_name"   />
@@ -25,7 +25,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         from mall_address
     </sql>
 
-    <select id="selectAppMallAddressList" parameterType="com.ruoyi.mall.domain.AppMallAddress" resultMap="AppMallAddressResult">
+    <select id="selectAppMallAddressList" parameterType="com.ruoyi.appmall.domain.AppMallAddress" resultMap="AppMallAddressResult">
         <include refid="selectAppMallAddressVo"/>
         <where>  
             <if test="userId != null "> and user_id = #{userId}</if>
@@ -43,7 +43,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where adress_id = #{adressId}
     </select>
         
-    <insert id="insertAppMallAddress" parameterType="com.ruoyi.mall.domain.AppMallAddress" useGeneratedKeys="true" keyProperty="adressId">
+    <insert id="insertAppMallAddress" parameterType="com.ruoyi.appmall.domain.AppMallAddress" useGeneratedKeys="true" keyProperty="adressId">
         insert into mall_address
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="userId != null">user_id,</if>
@@ -73,7 +73,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
          </trim>
     </insert>
 
-    <update id="updateAppMallAddress" parameterType="com.ruoyi.mall.domain.AppMallAddress">
+    <update id="updateAppMallAddress" parameterType="com.ruoyi.appmall.domain.AppMallAddress">
         update mall_address
         <trim prefix="SET" suffixOverrides=",">
             <if test="receiverName != null and receiverName != ''">receiver_name = #{receiverName},</if>

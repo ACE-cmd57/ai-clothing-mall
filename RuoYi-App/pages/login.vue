@@ -599,6 +599,37 @@ export default {
     if (this.captchaEnabled && !this.codeUrl) {
       this.getCode()
     }
+  },
+  
+  // 处理返回按钮
+  onBackPress() {
+    // 获取保存的来源页面
+    const fromPage = uni.getStorageSync('productDetailFromPage')
+    if (fromPage) {
+      // 清除保存的来源页面
+      uni.removeStorageSync('productDetailFromPage')
+      // 返回到来源页面
+      if (fromPage === '/pages/index' || fromPage === '/pages/cart/cart' || 
+          fromPage === '/pages/mine/index' || fromPage === '/pages/category/index') {
+        uni.switchTab({
+          url: fromPage
+        })
+      } else {
+        uni.navigateBack({
+          delta: 1,
+          fail: () => {
+            // 如果返回失败，直接跳转到来源页面
+            uni.reLaunch({
+              url: fromPage
+            })
+          }
+        })
+      }
+      // 返回 true 表示已处理返回事件，阻止默认返回行为
+      return true
+    }
+    // 如果没有来源页面，使用默认返回行为
+    return false
   }
 }
 </script>

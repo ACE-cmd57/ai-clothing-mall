@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 查询购物车列表
 export function listCart(query) {
   return request({
-    url: '/app/cart/list',
+    url: '/app/mall/cart/list',
     method: 'get',
     params: query
   })
@@ -12,7 +12,7 @@ export function listCart(query) {
 // 查询购物车详细
 export function getCart(cartId) {
   return request({
-    url: '/app/cart/' + cartId,
+    url: '/app/mall/cart/' + cartId,
     method: 'get'
   })
 }
@@ -20,7 +20,7 @@ export function getCart(cartId) {
 // 新增购物车
 export function addCart(data) {
   return request({
-    url: '/app/cart',
+    url: '/app/mall/cart',
     method: 'post',
     data: data
   })
@@ -29,7 +29,7 @@ export function addCart(data) {
 // 修改购物车
 export function updateCart(data) {
   return request({
-    url: '/app/cart',
+    url: '/app/mall/cart',
     method: 'put',
     data: data
   })
@@ -38,7 +38,7 @@ export function updateCart(data) {
 // 删除购物车
 export function delCart(cartId) {
   return request({
-    url: '/app/cart/' + cartId,
+    url: '/app/mall/cart/' + cartId,
     method: 'delete'
   })
 }

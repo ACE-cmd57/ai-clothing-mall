@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.mall.mapper.AddressMapper">
+
+    <resultMap type="Address" id="AddressResult">
+        <id property="id" column="address_id"/> <!-- 主键映射 -->
+        <result property="userId" column="user_id"/>
+        <result property="receiverName" column="receiver_name"/>
+        <result property="phone" column="phone"/>
+        <result property="region" column="region"/>
+        <result property="detailAddress" column="detail_address"/>
+        <result property="addressLabel" column="address_label"/>
+        <result property="isDefault" column="is_default"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <!-- 关联用户信息 -->
+        <result property="userName" column="user_name"/>
+        <result property="nickName" column="nick_name"/>
+        <result property="email" column="email"/>
+    </resultMap>
+
+    <sql id="selectMallAddressVo">
+        SELECT
+        addr.address_id,
+        addr.user_id,
+        addr.receiver_name,
+        addr.phone,
+        addr.region,
+        addr.detail_address,
+        addr.address_label,
+        addr.is_default,
+        addr.create_time,
+        addr.update_time,
+        addr.status,
+        addr.remark,
+        u.user_name,
+        u.nick_name,
+        u.email
+        FROM mall_address addr
+        LEFT JOIN sys_user u ON addr.user_id = u.user_id
+    </sql>
+
+    <select id="selectMallAddressList" parameterType="Address" resultMap="AddressResult">
+        <include refid="selectMallAddressVo"/>
+        <where>
+            <if test="userId != null">AND user_id = #{userId}</if>
+            <if test="receiverName != null and receiverName != ''">AND receiver_name LIKE CONCAT('%', #{receiverName}, '%')</if>
+            <if test="phone != null and phone != ''">AND phone LIKE CONCAT('%', #{phone}, '%')</if>
+            <if test="region != null and region != ''">AND region = #{region}</if>
+            <if test="detailAddress != null and detailAddress != ''">AND detail_address = #{detailAddress}</if>
+            <if test="addressLabel != null and addressLabel != ''">AND address_label LIKE CONCAT('%', #{addressLabel}, '%')</if>
+            <if test="isDefault != null">AND is_default = #{isDefault}</if>
+            <if test="status != null">AND status = #{status}</if>
+            <if test="userName != null and userName != ''">AND u.user_name LIKE CONCAT('%', #{userName}, '%')</if>
+            <if test="nickName != null and nickName != ''">AND u.nick_name LIKE CONCAT('%', #{nickName}, '%')</if>
+        </where>
+    </select>
+
+    <select id="selectMallAddressById" parameterType="Long" resultMap="AddressResult">
+        <include refid="selectMallAddressVo"/>
+        WHERE addr.address_id = #{id}
+    </select>
+
+    <insert id="insertMallAddress" parameterType="Address" useGeneratedKeys="true" keyProperty="id" keyColumn="address_id">
+        INSERT INTO mall_address
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="receiverName != null and receiverName != ''">receiver_name,</if>
+            <if test="phone != null and phone != ''">phone,</if>
+            <if test="region != null and region != ''">region,</if>
+            <if test="detailAddress != null and detailAddress != ''">detail_address,</if>
+            <if test="addressLabel != null">address_label,</if>
+            <if test="isDefault != null">is_default,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="status != null">status,</if>
+            <if test="remark != null">remark,</if>
+        </trim>
+        <trim prefix="VALUES (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="receiverName != null and receiverName != ''">#{receiverName},</if>
+            <if test="phone != null and phone != ''">#{phone},</if>
+            <if test="region != null and region != ''">#{region},</if>
+            <if test="detailAddress != null and detailAddress != ''">#{detailAddress},</if>
+            <if test="addressLabel != null">#{addressLabel},</if>
+            <if test="isDefault != null">#{isDefault},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="status != null">#{status},</if>
+            <if test="remark != null">#{remark},</if>
+        </trim>
+    </insert>
+
+    <update id="updateMallAddress" parameterType="Address">
+        UPDATE mall_address
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="receiverName != null and receiverName != ''">receiver_name = #{receiverName},</if>
+            <if test="phone != null and phone != ''">phone = #{phone},</if>
+            <if test="region != null and region != ''">region = #{region},</if>
+            <if test="detailAddress != null and detailAddress != ''">detail_address = #{detailAddress},</if>
+            <if test="addressLabel != null">address_label = #{addressLabel},</if>
+            <if test="isDefault != null">is_default = #{isDefault},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        WHERE address_id = #{id}
+    </update>
+
+    <delete id="deleteMallAddressById" parameterType="Long">
+        DELETE FROM mall_address WHERE address_id = #{id}
+    </delete>
+
+    <delete id="deleteMallAddressByIds" parameterType="Long[]">
+        DELETE FROM mall_address WHERE address_id IN
+        <foreach item="id" collection="array" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </delete>
+
+</mapper>

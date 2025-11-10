@@ -94,7 +94,23 @@ public class ProductCategoryServiceImpl implements IProductCategoryService
     public List<TreeSelect> buildCategoryTreeSelect(List<ProductCategory> categories)
     {
         List<ProductCategory> categoryTrees = buildCategoryTree(categories);
-        return categoryTrees.stream().map(TreeSelect::new).collect(Collectors.toList());
+        return categoryTrees.stream().map(this::convertToTreeSelect).collect(Collectors.toList());
+    }
+
+    /**
+     * 将ProductCategory转换为TreeSelect
+     *
+     * @param category 产品分类
+     * @return TreeSelect对象
+     */
+    private TreeSelect convertToTreeSelect(ProductCategory category)
+    {
+        List<TreeSelect> children = null;
+        if (category.getChildren() != null && !category.getChildren().isEmpty())
+        {
+            children = category.getChildren().stream().map(this::convertToTreeSelect).collect(Collectors.toList());
+        }
+        return new TreeSelect(category.getCategoryId(), category.getCategoryName(), children);
     }
 
     /**

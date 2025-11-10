@@ -24,7 +24,7 @@ import com.ruoyi.common.utils.poi.ExcelUtil;
 import com.ruoyi.common.core.page.TableDataInfo;
 
 /**
- * 用户收货地址Controller（移动端）
+ * 用户收货地址Controller
  * 
  * @author ruoyi
  * @date 2025-11-04
@@ -68,10 +68,10 @@ public class AppMallAddressController extends BaseController
     /**
      * 获取用户收货地址详细信息
      */
-    @GetMapping(value = "/{addressId}")
-    public AjaxResult getInfo(@PathVariable("addressId") Long addressId)
+    @GetMapping(value = "/{adressId}")
+    public AjaxResult getInfo(@PathVariable("adressId") Long adressId)
     {
-        AppMallAddress address = appMallAddressService.selectAppMallAddressByAdressId(addressId);
+        AppMallAddress address = appMallAddressService.selectAppMallAddressByAdressId(adressId);
         
         // 安全检查：确保只能查询自己的地址
         if (address != null)
@@ -141,32 +141,32 @@ public class AppMallAddressController extends BaseController
      * 删除用户收货地址
      */
     @Log(title = "用户收货地址", businessType = BusinessType.DELETE)
-    @DeleteMapping("/{addressIds}")
-    public AjaxResult remove(@PathVariable Long[] addressIds)
+    @DeleteMapping("/{adressIds}")
+    public AjaxResult remove(@PathVariable Long[] adressIds)
     {
         // 安全检查：确保只能删除自己的地址
         Long userId = SecurityUtils.getUserId();
-        for (Long addressId : addressIds)
+        for (Long adressId : adressIds)
         {
-            AppMallAddress address = appMallAddressService.selectAppMallAddressByAdressId(addressId);
+            AppMallAddress address = appMallAddressService.selectAppMallAddressByAdressId(adressId);
             if (address != null && !address.getUserId().equals(userId))
             {
                 return error("无权删除该地址");
             }
         }
         
-        return toAjax(appMallAddressService.deleteAppMallAddressByAdressIds(addressIds));
+        return toAjax(appMallAddressService.deleteAppMallAddressByAdressIds(adressIds));
     }
 
     /**
      * 设置默认地址
      */
     @Log(title = "设置默认地址", businessType = BusinessType.UPDATE)
-    @PutMapping("/setDefault/{addressId}")
-    public AjaxResult setDefault(@PathVariable Long addressId)
+    @PutMapping("/setDefault/{adressId}")
+    public AjaxResult setDefault(@PathVariable Long adressId)
     {
         // 安全检查：确保只能修改自己的地址
-        AppMallAddress address = appMallAddressService.selectAppMallAddressByAdressId(addressId);
+        AppMallAddress address = appMallAddressService.selectAppMallAddressByAdressId(adressId);
         if (address == null)
         {
             return error("地址不存在");
@@ -178,7 +178,7 @@ public class AppMallAddressController extends BaseController
             return error("无权修改该地址");
         }
         
-        return toAjax(appMallAddressService.setDefaultAddress(addressId, userId));
+        return toAjax(appMallAddressService.setDefaultAddress(adressId, userId));
     }
 }
 

@@ -242,7 +242,7 @@ class AuthService {
     }
     
     // 拼接基础URL
-    const baseUrl = process.env.VUE_APP_BASE_API || 'https://vue.ruoyi.vip/prod-api'
+    const baseUrl = process.env.VUE_APP_BASE_API || 'https://vue.ruoyi.vip/prod-api'|| 'http://b946a955.natappfree.cc/'
     return baseUrl + avatar
   }
 

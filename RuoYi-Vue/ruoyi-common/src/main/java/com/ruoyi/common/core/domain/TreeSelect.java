@@ -6,7 +6,6 @@ import java.util.stream.Collectors;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.ruoyi.common.core.domain.entity.SysDept;
 import com.ruoyi.common.core.domain.entity.SysMenu;
-import com.ruoyi.mall.domain.ProductCategory;
 
 /**
  * Treeselect树结构实体类
@@ -39,18 +38,25 @@ public class TreeSelect implements Serializable
         this.children = dept.getChildren().stream().map(TreeSelect::new).collect(Collectors.toList());
     }
 
-    public TreeSelect(ProductCategory category)
-    {
-        this.id = category.getCategoryId();
-        this.label = category.getCategoryName();
-        this.children = category.getChildren().stream().map(TreeSelect::new).collect(Collectors.toList());
-    }
-
     public TreeSelect(SysMenu menu)
     {
         this.id = menu.getMenuId();
         this.label = menu.getMenuName();
         this.children = menu.getChildren().stream().map(TreeSelect::new).collect(Collectors.toList());
+    }
+
+    /**
+     * 通用构造函数，用于构建树结构
+     * 
+     * @param id 节点ID
+     * @param label 节点名称
+     * @param children 子节点列表
+     */
+    public TreeSelect(Long id, String label, List<TreeSelect> children)
+    {
+        this.id = id;
+        this.label = label;
+        this.children = children;
     }
 
     public Long getId()
